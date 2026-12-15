@@ -43,12 +43,20 @@
 | 서버 상태 | TanStack Query | |
 | Mock | MSW 3 | `npm run dev:mock` |
 | Lint | oxlint | |
-| (예정) 그리드 | AG Grid Community | 단계 2에서 공통 그리드로 도입 |
+| 그리드 | AG Grid Community 37 | 공통 `DataGrid` 컴포넌트 (한국어 locale, ERP용 촘촘한 테마, 컬럼 타입 `number`/`code`/`yn`) |
 | (예정) 폼 | React Hook Form + Zod | 단계 3에서 도입 |
 | (예정) API 타입 | openapi-typescript | 백엔드 OpenAPI → TS 타입 자동 생성 |
 
+#### AG Grid 사용 원칙
+- 화면에서 `AgGridReact`를 직접 쓰지 않고 `components/grid/DataGrid`만 사용
+- Community 범위만 사용 (Enterprise 기능: Server-Side Row Model, Excel 내보내기, 행 그룹핑 피벗 등은 사용하지 않음)
+- 대용량 목록(재고 원장, I/F 로그)은 Infinite Row Model + 서버 페이징
+- 엑셀 다운로드는 CSV(그리드) 또는 서버 생성 xlsx(Apache POI)
+- 문서 라인 입력(발주/입고/수주/BOM)은 편집 가능한 그리드로 통일 (단계 1에서 패턴 확정)
+
 ### Infra
 - Docker Compose (PostgreSQL 17)
+- Windows 로컬 실행 스크립트 `scripts/windows/*.cmd` ([가이드](./windows-setup.md))
 - GitHub Actions: 백엔드 `./gradlew build`, 프론트 `lint` + `build`
 - (선택) 배포: AWS EC2 1대 또는 Render/Fly.io
 
@@ -73,11 +81,21 @@ H2도 PostgreSQL과 100% 같지 않으므로 **최종 검증은 Testcontainers(P
 | Profile | DB | Seed | 실행 |
 |---|---|---|---|
 | `local` (기본값) | H2 파일 DB `backend/.localdb/` | O | `./gradlew bootRun` |
-| `dev` | PostgreSQL (docker compose) | O | `docker compose up -d db` → `./gradlew bootRun --args='--spring.profiles.active=dev'` |
+| `dev` | PostgreSQL (docker compose 또는 직접 설치) | O | `docker compose up -d --wait db` → `./gradlew bootRun -Pprofile=dev` |
 | `test` | Testcontainers PostgreSQL | X | `./gradlew test` |
 | `prod` | 환경변수 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | X | 배포 |
 
-로컬 DB 초기화: `backend/.localdb` 폴더 삭제 후 재실행.
+- 로컬 DB 초기화: `backend/.localdb` 폴더 삭제 후 재실행 (Windows: `scripts\windows\reset-localdb.cmd`)
+- dev 접속 정보는 `backend/.env` (`.env.example` 참고)로 덮어쓸 수 있다: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`
+- 프로파일은 `-Pprofile=dev`로 넘긴다 (`--args` 따옴표가 셸마다 달라서 Windows에서 깨지는 문제 회피)
+
+### 3-2-1. 실행 환경 지원 범위
+| OS | local (H2) | dev (Docker PostgreSQL) | dev (직접 설치 PostgreSQL) | mock |
+|---|---|---|---|---|
+| Windows | `scripts\windows\dev.cmd` | `dev.cmd dev` | `dev.cmd devdb` | `dev.cmd mock` |
+| macOS / Linux | `./gradlew bootRun` | `docker compose up -d --wait db` + `-Pprofile=dev` | `-Pprofile=dev` | `npm run dev:mock` |
+
+공통 규칙: 소스/설정은 UTF-8 + LF (`.gitattributes`, `.editorconfig`), `.cmd`만 CRLF. Java 컴파일/실행 인코딩은 Gradle에서 UTF-8로 고정.
 
 ### 3-3. 마이그레이션 규칙
 ```
@@ -244,7 +262,7 @@ frontend/src
 |---|---|---|
 | 0 | 0 | 초기 셋팅 ✅ |
 | 1 | 1 | 개발 규약, 공통 모듈 보강, API 타입 자동 생성 |
-| 2 | 2 | 인증/권한, 감사 로그, 공통 레이아웃/그리드 |
+| 2 | 2 | 인증/권한, 감사 로그, 공통 레이아웃 (공통 그리드는 단계 0에서 도입 완료) |
 | 3 | 3 | 기준정보 (품목 CRUD, BOM, 거래처, 창고) |
 | 4 | 4 | 재고 + LOT + 동시성 제어 |
 | 5 | 5 | 구매 (발주 → 입고), 결재 |
@@ -255,6 +273,8 @@ frontend/src
 | 10 | 10 | 성능/리팩토링, 문서화, 배포 |
 
 단계별 상세 작업은 [`02-task-requests.md`](./02-task-requests.md) 참고.
+
+> 진행 순서(수직 슬라이스 우선), 인증 시점 등 재조정 제안은 [`03-design-review.md`](./03-design-review.md)에 정리되어 있고, 결정되면 이 표를 갱신한다.
 
 ---
 

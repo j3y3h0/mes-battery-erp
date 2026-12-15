@@ -1,9 +1,12 @@
-# docker compose up -d db 로 띄운 PostgreSQL에 연결하는 개발 프로파일
+# PostgreSQL에 연결하는 개발 프로파일
+#  - Docker: docker compose up -d db
+#  - Windows에 PostgreSQL 직접 설치: docs/windows-setup.md 참고
+# 접속 정보가 기본값과 다르면 backend/.env 에 DB_* 값을 적는다.
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/erp
-    username: erp
-    password: erp
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:erp}
+    username: ${DB_USERNAME:erp}
+    password: ${DB_PASSWORD:erp}
   flyway:
     locations:
       - classpath:db/migration/common

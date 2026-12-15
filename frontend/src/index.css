@@ -92,25 +92,8 @@ body {
   padding: 6px 10px;
 }
 
-.grid {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-}
-
-.grid th,
-.grid td {
-  padding: 8px 12px;
-  border-bottom: 1px solid #e5e7eb;
-  text-align: left;
-}
-
-.grid th {
-  background: #f1f5f9;
-}
-
-.grid .num {
-  text-align: right;
+.ag-center-cell {
+  text-align: center;
 }
 
 .error {

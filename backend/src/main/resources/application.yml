@@ -1,6 +1,9 @@
 spring:
   application:
     name: mes-battery-erp
+  config:
+    # backend/.env 가 있으면 읽는다 (DB 접속 정보 등 개인 환경 값). .env.example 참고
+    import: optional:file:.env[.properties]
   profiles:
     # 프로파일을 지정하지 않으면 local(H2 + 더미 데이터)로 실행된다.
     default: local

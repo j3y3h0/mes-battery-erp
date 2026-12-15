@@ -1,6 +1,7 @@
 # 개발용 PostgreSQL
-#   docker compose up -d db
-#   cd backend && ./gradlew bootRun --args='--spring.profiles.active=dev'
+#   docker compose up -d --wait db
+#   cd backend && ./gradlew bootRun -Pprofile=dev
+#   (Windows: scripts\windows\dev.cmd dev)
 services:
   db:
     image: postgres:17-alpine
@@ -11,7 +12,7 @@ services:
       POSTGRES_PASSWORD: erp
       TZ: Asia/Seoul
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - erp-db-data:/var/lib/postgresql/data
     healthcheck:

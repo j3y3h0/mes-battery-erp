@@ -47,3 +47,21 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// Windows 기본 인코딩(MS949)과 무관하게 한글이 깨지지 않도록 UTF-8 고정
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+	systemProperty 'file.encoding', 'UTF-8'
+}
+
+// ./gradlew bootRun -Pprofile=dev  (Windows: gradlew.bat bootRun -Pprofile=dev)
+// --args 따옴표 처리가 셸마다 달라서 프로퍼티로 프로파일을 넘긴다. 지정하지 않으면 local.
+tasks.named('bootRun') {
+	if (project.hasProperty('profile')) {
+		systemProperty 'spring.profiles.active', project.property('profile')
+	}
+	jvmArgs '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+}

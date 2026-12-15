@@ -8,15 +8,19 @@ MES와 연동되는 이차전지 제조용 Mini ERP (포트폴리오 프로젝�
 |---|---|
 | Backend | Java 21, Spring Boot 4.2, Spring Data JPA, Flyway, springdoc-openapi |
 | DB | PostgreSQL 17 (로컬은 H2 PostgreSQL 호환 모드) |
-| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query, MSW |
+| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query, AG Grid Community, MSW |
 | Infra | Docker Compose, GitHub Actions |
 
 ## 문서
 
 - [개발계획안](docs/01-development-plan.md)
 - [단계별 작업순서 요청서](docs/02-task-requests.md)
+- [설계 보강 및 개선 제안](docs/03-design-review.md)
+- [Windows 로컬 개발 환경](docs/windows-setup.md)
 
 ## 실행 방법
+
+> **Windows**: `scripts\windows\dev.cmd` 한 번이면 백엔드(H2) + 프론트가 각각 새 창으로 뜬다. 자세한 건 [Windows 가이드](docs/windows-setup.md)
 
 ### 1) DB 설치 없이 실행 (기본)
 
@@ -34,10 +38,12 @@ cd backend
 ### 2) PostgreSQL로 실행
 
 ```bash
-docker compose up -d db
+docker compose up -d --wait db
 cd backend
-./gradlew bootRun --args='--spring.profiles.active=dev'
+./gradlew bootRun -Pprofile=dev
 ```
+
+접속 정보가 다르면 `backend/.env.example`을 `backend/.env`로 복사해서 수정한다. 5432 포트가 이미 쓰이고 있으면 루트 `.env`에 `DB_PORT`를 지정한다.
 
 ### 3) 프론트엔드
 
@@ -71,7 +77,8 @@ mes-battery-erp
 │           ├── migration/{vendor}  postgresql / h2 전용 DDL
 │           └── seed                더미 데이터 (local, dev)
 ├── frontend/                React + Vite
-├── docs/                    개발계획안, 작업 요청서
+├── docs/                    개발계획안, 작업 요청서, 설계 제안, Windows 가이드
+├── scripts/windows/         Windows 실행 스크립트 (dev.cmd 등)
 ├── docker-compose.yml       PostgreSQL
 └── .github/workflows/ci.yml
 ```

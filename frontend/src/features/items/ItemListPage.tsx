@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import type { ColDef } from 'ag-grid-community'
+import { useMemo, useState } from 'react'
 import { useItems } from '../../api/items'
-import type { ItemType } from '../../api/types'
+import type { Item, ItemType } from '../../api/types'
+import { DataGrid } from '../../components/grid/DataGrid'
 
 const itemTypeLabels: Record<ItemType, string> = {
   RAW_MATERIAL: '원자재',
@@ -10,7 +12,25 @@ const itemTypeLabels: Record<ItemType, string> = {
 
 export function ItemListPage() {
   const [itemType, setItemType] = useState<ItemType | undefined>()
-  const { data: items = [], isLoading, error } = useItems(itemType)
+  const { data: items, isLoading, error } = useItems(itemType)
+
+  const columnDefs = useMemo<ColDef<Item>[]>(
+    () => [
+      { field: 'code', headerName: '품목코드', type: 'code' },
+      { field: 'name', headerName: '품목명', flex: 1, minWidth: 180 },
+      {
+        field: 'itemType',
+        headerName: '유형',
+        width: 110,
+        valueFormatter: (p) => (p.value ? itemTypeLabels[p.value as ItemType] : ''),
+      },
+      { field: 'unit', headerName: '단위', width: 90 },
+      { field: 'safetyStock', headerName: '안전재고', type: 'number', width: 130 },
+      { field: 'lotManaged', headerName: 'LOT 관리', type: 'yn', width: 110 },
+      { field: 'active', headerName: '사용', type: 'yn' },
+    ],
+    [],
+  )
 
   return (
     <section>
@@ -30,34 +50,7 @@ export function ItemListPage() {
       </div>
 
       {error && <p className="error">{error.message}</p>}
-      {isLoading ? (
-        <p>불러오는 중...</p>
-      ) : (
-        <table className="grid">
-          <thead>
-            <tr>
-              <th>품목코드</th>
-              <th>품목명</th>
-              <th>유형</th>
-              <th>단위</th>
-              <th className="num">안전재고</th>
-              <th>LOT 관리</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id}>
-                <td>{item.code}</td>
-                <td>{item.name}</td>
-                <td>{itemTypeLabels[item.itemType]}</td>
-                <td>{item.unit}</td>
-                <td className="num">{item.safetyStock.toLocaleString()}</td>
-                <td>{item.lotManaged ? 'Y' : 'N'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <DataGrid<Item> rowData={items} columnDefs={columnDefs} loading={isLoading} />
     </section>
   )
 }

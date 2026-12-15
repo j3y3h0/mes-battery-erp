@@ -15,6 +15,10 @@
   - 스키마 변경은 Flyway 새 버전 파일로만 (기존 파일 수정 금지)
   - `docs/01-development-plan.md`의 해당 항목 상태(✅) 갱신
 - 테스트 메서드명은 영문 + `@DisplayName("한글 설명")`
+- Windows(`scripts\windows\dev.cmd`)에서도 실행되는지 깨지지 않게 유지 (OS 의존 경로/명령 금지)
+- 화면 목록은 공통 `DataGrid` 사용
+
+> 단계 순서는 `03-design-review.md`의 결정 결과에 따라 바뀔 수 있다.
 
 ---
 
@@ -27,6 +31,9 @@
 - 샘플 API: `GET /api/items`, `GET /api/items/{code}`
 - Vite + React + TS 프론트, React Router, TanStack Query, MSW mock 모드, Vite proxy
 - docker-compose(PostgreSQL 17), GitHub Actions CI
+- AG Grid Community 공통 `DataGrid` (한국어 locale, 테마, 컬럼 타입), 품목 화면 적용
+- Windows 로컬 실행: `scripts/windows/*.cmd`, `backend/.env` 기반 DB 접속 정보, `-Pprofile=` 프로파일 지정, UTF-8/줄바꿈 고정
+- 설계 보강 제안: `docs/03-design-review.md`
 
 ---
 
@@ -41,6 +48,8 @@
 - [ ] `BaseEntity` 확장: `createdBy`, `updatedBy` (단계 2 인증 전까지는 `system`으로 채움, `AuditorAware`)
 - [ ] 프론트: `openapi-typescript`로 `/v3/api-docs` → `src/api/schema.d.ts` 생성 스크립트 (`npm run gen:api`)
 - [ ] 프론트: 공통 에러 토스트, 로딩 처리
+- [ ] 프론트: 라우트 lazy loading (AG Grid 포함 번들 분할)
+- [ ] 프론트: `DataGrid` 확장 - CSV 내보내기 버튼, 편집 가능 그리드(문서 라인 입력용) 패턴, Infinite Row Model 래퍼
 - [ ] Spotless(Java) 또는 Checkstyle 중 하나 도입, CI에 포함
 - [ ] `docs/conventions.md` 작성 (패키지 규칙, 네이밍, API URL 규칙, 커밋 규칙)
 
@@ -65,16 +74,14 @@
 - [ ] Hibernate Envers로 주요 엔티티 변경 이력 저장, `GET /api/audit-logs` 조회 API
 - [ ] local 프로파일에서 `/h2-console`, `/swagger-ui` 접근 허용
 - [ ] 프론트: 로그인 화면, 토큰 저장/갱신, 권한별 메뉴 노출, 401 시 로그인 이동
-- [ ] 프론트: AG Grid Community 도입, 공통 `DataGrid` 컴포넌트 (컬럼 정의, 페이징, 엑셀 다운로드)
 - [ ] MSW: 로그인/토큰 핸들러
 
 **완료 기준**
 - 권한 없는 API 호출 시 403, 테스트로 검증
-- 품목 화면이 `DataGrid`로 전환
 - 공통 완료 조건 충족
 
 **요청 문구**
-> 단계 2를 진행해줘. Spring Security + JWT 인증, 역할 기반 권한, Envers 감사 로그를 구현하고, 프론트에 로그인과 AG Grid 기반 공통 DataGrid를 만들어서 품목 화면에 적용해줘.
+> 단계 2를 진행해줘. Spring Security + JWT 인증, 역할 기반 권한, Envers 감사 로그를 구현하고, 프론트에 로그인 화면과 권한별 메뉴를 붙여줘.
 
 ---
 
