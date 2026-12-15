@@ -3,7 +3,7 @@
 > 스택: Java 21 · Spring Boot 4 · PostgreSQL · React 19 · TypeScript
 > 목표: 이차전지 화성 공장 MES([mes-battery-formation](https://github.com/j3y3h0/mes-battery-formation))와 연동되는 "작지만 끝까지 연결된" ERP
 >
-> ⚠️ MES 분석 결과 범위 재조정이 제안되어 있다 ([03-design-review.md B-0](./03-design-review.md)). 결정되면 4·5·9장을 갱신한다.
+> 범위: **화성 공장 중심 (2026-12-15 결정, [03-design-review.md B-0](./03-design-review.md))**, 출하는 **IF-05 출하지시** ([04-mes-integration.md §7](./04-mes-integration.md))
 
 ---
 
@@ -12,14 +12,16 @@
 | 구분 | 내용 |
 |---|---|
 | 핵심 목표 | 수주 → 생산계획 → **MES 연동(생산오더/실적/재고 이동)** → 등급별 재고 → 출하까지 하나의 흐름이 끊기지 않고 동작 |
-| 연동 방식 | MES 레포의 가상 ERP(`Mes.Erp.Mock`)를 이 ERP로 교체. MES의 `/erp/v1` 계약(IF-01~04)을 그대로 구현 |
-| 도메인 | 이차전지 제조 (양극재·음극재·전해액·분리막 → 전극 → 셀 → 모듈 → 팩) |
-| 차별화 포인트 | LOT 단위 재고, 재고 동시성 제어, 트랜잭션 정합성, 월마감 배치, 감사 로그, MES 연동 안정성 |
+| 연동 방식 | MES 레포의 가상 ERP(`Mes.Erp.Mock`)를 이 ERP로 교체. MES의 `/erp/v1` 계약(IF-01~04)을 그대로 구현하고 출하지시(IF-05)를 추가 |
+| 도메인 | 이차전지 셀 **화성 공장(F1)**: 조립동에서 들어온 셀을 화성·그레이딩해서 등급(A/B/C)별로 모듈 공장에 출하 |
+| 차별화 포인트 | MES 계약 호환(바꿔 끼우기), 커서 누락 방지, 멱등 수신과 동시성, 등급 수율 기반 생산계획, 등급별 재고 할당, MES 대사, 월마감 배치, 감사 로그 |
 | 실행 편의성 | **DB 서버가 없어도 `./gradlew bootRun` 한 번에 실행** (H2 + 더미 데이터), 프론트는 백엔드 없이 `npm run dev:mock` |
 | 산출물 | GitHub 저장소, README(아키텍처/ERD/시연 GIF), 배포 URL(선택), 기술 블로그 2~3편 |
 
 ### 범위에서 제외 (의도적으로)
-- 회계 전체(총계정원장, 재무제표) → 매출/매입 전표 생성까지만
+- **원자재 구매, BOM, MRP, 전극/조립 공정**: 조립동 영역이라 Formation MES와 연결되지 않음 (B-0 결정). 필요하면 2바퀴째 선택 과제
+- 셀 ID/트레이/LOT 추적: MES 전용 (ERP는 수량만)
+- 회계 전체(총계정원장, 재무제표) → 매출 전표(간이) 생성까지만
 - 인사/급여
 - 다국어, 다중 회사(멀티테넌시)
 
@@ -55,7 +57,7 @@
 - Community 범위만 사용 (Enterprise 기능: Server-Side Row Model, Excel 내보내기, 행 그룹핑 피벗 등은 사용하지 않음)
 - 대용량 목록(재고 원장, I/F 로그)은 Infinite Row Model + 서버 페이징
 - 엑셀 다운로드는 CSV(그리드) 또는 서버 생성 xlsx(Apache POI)
-- 문서 라인 입력(발주/입고/수주/BOM)은 편집 가능한 그리드로 통일 (단계 1에서 패턴 확정)
+- 문서 라인 입력(수주/출하지시)은 편집 가능한 그리드로 통일 (단계 1에서 패턴 확정)
 
 ### Infra
 - Docker Compose (PostgreSQL 17)
@@ -137,53 +139,63 @@ backend/src/main/resources/db
 | `FG-A` / `FG-B` / `FG-C` | `3100` / `3200` / `3300` | 완제품 등급별 |
 | `SCRAP` | `9000` | 폐기 |
 
-- 원자재(양극재, 음극재, 전해액 등)는 조립동 영역이라 MES와 연결되지 않는다 → 구매/BOM은 범위 재조정 결정(B-0)에 따름
+- 원자재(양극재, 음극재, 전해액 등)는 조립동 영역이라 MES와 연결되지 않는다 → **범위 밖** (B-0 결정: 화성 공장 중심)
 - 품목코드 규칙: `CELL-`(셀), `RM-`(원자재), `SF-`(반제품), `FG-`(완제품 기타)
 
 ---
 
 ## 5. 기능 범위 (모듈)
 
+```
+수주(등급별) ──▶ 생산계획(등급 수율) ──▶ 생산오더 ──IF-01──▶ MES 화성/그레이딩
+     │                                                         │
+     │                       등급별 재고 ◀──IF-03 Receive/Issue/ProductionReceipt/Scrap
+     │                            │         ◀──IF-02 실적 스냅샷
+     └──▶ 출하지시(등급 할당) ──IF-05──▶ MES 출하 ──IF-03 Ship──▶ 출하 완료 → 매출 전표
+                                  ◀──IF-04 대사──
+```
+
 ### 5-1. 기준정보
-- 품목 (원자재/반제품/완제품, 단위, 안전재고, LOT 관리 여부) ✅ 조회 API 구현됨
-- BOM (다단계, 소요량, 로스율)
-- 거래처 (공급사/고객사)
-- 창고 / 로케이션 (원자재 창고, 공정 창고, 완제품 창고)
+- 품목: `CELL-P55` (단위 EA, `mes_managed`), 등급별 예상 비율(A 85% 등 MES FACTORY 가정값) ✅ 품목 조회 API 구현됨 (seed는 단계 3에서 교체)
+- 저장위치: `1100` 투입대기, `1200` 재공, `3100/3200/3300` 등급 A/B/C, `9000` 폐기
+- MES 위치 매핑: `OUTSIDE→EXT`, `F1-IN→1100`, `F1-WIP→1200`, `FG-A/B/C→3100/3200/3300`, `SCRAP→9000`
+- 거래처: 고객(모듈 공장), 공급처(조립동 — 입고 출처 표시용)
 - 공통코드
 
-### 5-2. 구매
-- 구매요청 → 발주 → 입고(LOT 채번) → 매입 전표
-- 발주 상태: `DRAFT → APPROVED → PARTIALLY_RECEIVED → RECEIVED → CLOSED`
+### 5-2. 영업
+- 수주: 고객, 품목, **등급별 수량**, 납기
+- 출하지시: 수주 라인 → 출하지시 등록 → 릴리스 시 **등급 가용재고 할당**
+- 출하 확정은 MES의 IF-03 `Ship` 수신으로 (부분 출하 누적), 잔량 마감
+- 매출 전표(간이): 출하 수량 × 단가
 
-### 5-3. 재고 ⭐
-- 입고/출고/이동/조정, 모든 변동은 `stock_transaction` 원장에 기록
-- 현재고 = 품목 × 창고 × LOT
-- **동시 출고 시 재고 음수 방지** (비관적 락 vs 낙관적 락 비교)
-- 선입선출(FIFO) LOT 자동 할당
-- 안전재고 미달 알림
+### 5-3. 생산계획 · 생산오더 ⭐
+- **등급 수율 기반 생산 수량**: 등급별 순수요(수주 − 가용재고) ÷ 예상 등급 비율 → 가장 큰 값으로 생산 수량 결정, 과생산될 하위 등급 재고 표시
+- 일 생산오더 (MES 가정: 하루 3,200셀), 생산오더 `DRAFT → RELEASED → CANCELLED`, 릴리스 후 변경 금지, 실적 있으면 취소 금지
+- 오더번호 `PRD{yyMMdd}{seq4}`, 릴리스/취소 시 `change_seq` (카운터 행 잠금)
+- 진행 현황: MES 실적 스냅샷(양품/불량), 등급별 입고량(IF-03 기준), 수율 실적 vs 계획
 
-### 5-4. 생산계획 · MES 연동 ⭐
-- 생산오더 등록 → 릴리스 (`DRAFT → RELEASED → CANCELLED`), 릴리스 후 수량/납기 변경 금지
-- **등급 수율 기반 생산 수량 계산**: 수주 등급별 수요 ÷ 예상 등급 비율 (예: A등급 85%)
-- MES 연동 (MES가 호출하는 서버 API, [04-mes-integration.md](./04-mes-integration.md))
-  - IF-01 생산오더 커서 조회 (커서 누락 방지)
-  - IF-02 실적 누적 스냅샷 수신 (STALE, 멱등)
-  - IF-03 재고 이동 수신 → 등급별 재고 반영 (멱등, 음수 재고 거절)
-  - IF-04 재고 조회 (MES 일일 대사)
-- I/F 수신 모니터 화면, local 프로파일 MES 스텁
+### 5-4. MES 연동 ⭐ ([04-mes-integration.md](./04-mes-integration.md))
+- IF-01 생산오더 커서 조회, IF-05 출하지시 커서 조회
+- IF-02 실적 누적 스냅샷 수신 (STALE, 멱등)
+- IF-03 재고 이동 수신 → 저장위치 재고 반영 (멱등, 음수 재고 거절, `Ship` 출하 검증)
+- IF-04 재고 조회 (MES 일일 대사)
+- `X-Api-Key` (설정으로 on/off), I/F 수신 모니터 화면, local 장애 주입, local MES 스텁
 
-### 5-5. 영업
-- 수주 → 가용재고 체크(현재고 − 할당) → 출고 → 매출 전표
+### 5-5. 재고 ⭐
+- 품목 × 저장위치 현재고, 모든 변동은 `stock_transaction` 원장 (MES 메시지, 수기 조정, 출하)
+- 재고는 **MES 이동으로만** 바뀐다. 예외는 ERP 수기 조정 (사유 필수, 대사 `MISMATCH` 시연용)
+- 동시성: 같은 메시지 동시 수신, 출하지시 릴리스 동시 할당 → 재고/할당 음수 방지
+- 등급별 가용재고 = 재고 − 릴리스된 출하지시 잔량
 
 ### 5-6. 공통
-- 로그인/권한 (JWT, Role 기반)
-- 결재 (발주, 수주)
+- 로그인/권한 (사용자 세션, MES는 API Key)
+- 결재 (수주, 출하지시)
 - 감사 로그 (변경 전/후 값)
-- 대시보드
+- 대시보드: 수주 대비 생산/출하, 등급 수율 추이, 등급별 재고, I/F 실패/거절 건수
 
 ### 5-7. 배치
-- 일 마감: 재고 스냅샷
-- 월 마감: 수불부 집계, 마감 월 전표 수정 잠금
+- 일 마감: 저장위치 재고 스냅샷
+- 월 마감: 수불부(기초/입고/출고/폐기/기말) 집계, 마감 월 전표 수정 잠금
 
 ---
 
@@ -239,23 +251,23 @@ frontend/src
 
 | 테이블 | 설명 |
 |---|---|
-| `item` ✅ | 품목 |
-| `bom`, `bom_line` | BOM 헤더/라인 |
-| `partner` | 거래처 |
-| `warehouse`, `location` | 창고, 로케이션 |
+| `item` ✅ | 품목 (+ `mes_managed`) |
+| `grade_yield_standard` | 품목별 예상 등급 비율 (A/B/C/NG, 적용 시작일) |
+| `partner` | 거래처 (고객 = 모듈 공장) |
 | `storage_location`, `location_mapping` | ERP 저장위치, MES 위치 코드 매핑 |
-| `lot` | (구매품용, B-0 결정에 따름) 셀은 LOT 없이 수량 관리 |
-| `stock` | 현재고 (품목 × 저장위치 [× LOT]), `version` 컬럼 |
-| `stock_transaction` | 재고 원장 |
-| `purchase_order(_line)`, `goods_receipt(_line)` | 발주, 입고 |
-| `sales_order(_line)`, `shipment(_line)` | 수주, 출고 |
-| `production_plan`, `production_order` | 생산계획, 생산오더 (`change_seq`: MES 커서용) |
+| `stock` | 현재고 (품목 × 저장위치), `version` 컬럼 |
+| `stock_transaction` | 재고 원장 (부호 있는 수량, 출처: MES 메시지 / 수기 조정) |
+| `sales_order`, `sales_order_line` | 수주 (라인 = 품목 × 등급 × 수량) |
+| `shipment_order`, `shipment_record` | 출하지시 (`change_seq`: IF-05 커서용), Ship 수신 이력 |
+| `sales_invoice` | 매출 전표 (간이) |
+| `production_plan`, `production_order` | 생산계획, 생산오더 (`change_seq`: IF-01 커서용) |
 | `integration_counter` | 커서 순번 부여 (행 잠금) |
 | `production_report`, `production_report_history` | MES 실적 최신 스냅샷, 이력 |
 | `processed_message` | 멱등 판정 (반영/중복/STALE만, 거절 제외) |
 | `integration_log` | MES 수신 전체 기록 (모니터 화면) |
+| `document_sequence` | 문서번호 채번 (수주, 출하지시, 생산오더) |
 | `approval(_line)` | 결재 |
-| `closing_period` | 마감 기간 |
+| `closing_period`, `stock_snapshot` | 마감 기간, 재고 스냅샷 |
 
 ---
 
@@ -269,7 +281,7 @@ frontend/src
 | IF-02 | MES → ERP | `POST /erp/v1/production-reports` | 누적 스냅샷, `STALE`, 재고 미반영 |
 | IF-03 | MES → ERP | `POST /erp/v1/inventory-movements` | 이동 1건 = 재고 반영 1회, `NEGATIVE_STOCK` |
 | IF-04 | MES → ERP | `GET /erp/v1/stock?item=` | MES 위치 코드로 응답 |
-| IF-05 | ERP → MES (제안) | `GET /erp/v1/shipment-orders?cursor=` | 출하지시, MES 레포 과제 |
+| IF-05 | ERP → MES (MES pull) | `GET /erp/v1/shipment-orders?cursor=` | 출하지시 ✅ 채택. 출하 확정은 IF-03 `Ship`. MES 쪽 구현은 MES 레포 과제 |
 
 공통: `messageId` 멱등, 업무 거절은 422 + `REJECTED`(기억하지 않음), 일시 장애는 503 (MES가 재시도).
 
@@ -279,19 +291,19 @@ frontend/src
 |---|---|---|
 | 0 | 0 | 초기 셋팅 ✅ |
 | 1 | 1 | 개발 규약, 공통 모듈 보강, API 타입 자동 생성 |
-| 2 | 2 | 인증/권한, 감사 로그, 공통 레이아웃 (공통 그리드는 단계 0에서 도입 완료) |
-| 3 | 3 | 기준정보 (품목 CRUD, BOM, 거래처, 창고) |
-| 4 | 4 | 재고 + LOT + 동시성 제어 |
-| 5 | 5 | 구매 (발주 → 입고), 결재 |
-| 6 | 6 | 영업 (수주 → 출고) |
-| 7 | 7 | 생산계획, 생산오더 |
-| 8 | 8 | MES 연동 (`/erp/v1` 계약 구현) |
+| 2 | 2 | 인증/권한, 감사 로그, 공통 레이아웃 |
+| 3 | 3 | 기준정보 (품목 `CELL-P55`, 등급 비율, 저장위치, MES 위치 매핑, 거래처) |
+| 4 | 4 | 재고 (저장위치 재고, 원장, 수기 조정, 동시성) |
+| 5 | 5 | 영업 (수주 등급별, 출하지시, 등급 가용재고 할당) |
+| 6 | 6 | 생산계획 (등급 수율), 생산오더 (`change_seq`) |
+| 7 | 7 | MES 연동 IF-01~04 (`/erp/v1` 계약), MES 스텁, I/F 모니터 |
+| 8 | 8 | 출하 연동 IF-05 + `Ship` 처리, 매출 전표, 실제 MES E2E |
 | 9 | 9 | 배치(마감), 대시보드 |
 | 10 | 10 | 성능/리팩토링, 문서화, 배포 |
 
 단계별 상세 작업은 [`02-task-requests.md`](./02-task-requests.md) 참고.
 
-> 진행 순서(수직 슬라이스 우선), 인증 시점 등 재조정 제안은 [`03-design-review.md`](./03-design-review.md)에 정리되어 있고, 결정되면 이 표를 갱신한다.
+> 진행 순서(수직 슬라이스 우선), 인증 시점 등 남은 결정은 [`03-design-review.md`](./03-design-review.md)에 있고, 결정되면 이 표를 갱신한다.
 
 ---
 
@@ -299,7 +311,7 @@ frontend/src
 
 | 종류 | 도구 | 대상 |
 |---|---|---|
-| 단위 | JUnit 5 + AssertJ | 도메인 로직 (상태 전이, MRP, 가용재고) |
+| 단위 | JUnit 5 + AssertJ | 도메인 로직 (상태 전이, 등급 수율 계산, 가용재고) |
 | API | MockMvc (H2) | 요청/응답, 검증, 권한 |
 | 통합 | Testcontainers PostgreSQL | 마이그레이션, 락, 트랜잭션 |
 | 동시성 | Virtual Thread + `CountDownLatch` | 동시 출고/입고 |

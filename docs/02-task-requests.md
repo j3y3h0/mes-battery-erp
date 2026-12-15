@@ -18,7 +18,7 @@
 - Windows(`scripts\windows\dev.cmd`)에서도 실행되는지 깨지지 않게 유지 (OS 의존 경로/명령 금지)
 - 화면 목록은 공통 `DataGrid` 사용
 
-> 단계 순서는 `03-design-review.md`의 결정 결과에 따라 바뀔 수 있다. 특히 MES 분석 결과 **B-0(범위 재조정)·A-1(수직 슬라이스)** 이 결정되면 단계 3~8을 다시 짠다.
+> 범위: 화성 공장 중심(B-0), 출하는 IF-05 (2026-12-15 결정). 진행 순서(A-1 수직 슬라이스)·인증 시점(A-2)이 결정되면 순서를 다시 조정한다.
 
 ---
 
@@ -68,7 +68,7 @@
 
 **작업**
 - [ ] `spring-boot-starter-security` 추가, JWT(Access 30분 / Refresh 7일)
-- [ ] 사용자/역할 테이블: `ADMIN`, `PURCHASE`, `SALES`, `PRODUCTION`, `WAREHOUSE`
+- [ ] 사용자/역할 테이블: `ADMIN`, `SALES`(수주/출하지시), `PLANNER`(생산계획/생산오더), `WAREHOUSE`(재고 조정), `INTEGRATION`(I/F 모니터)
 - [ ] seed: 역할별 테스트 계정 5개 (README에 계정 안내)
 - [ ] `AuditorAware`를 로그인 사용자로 교체
 - [ ] Hibernate Envers로 주요 엔티티 변경 이력 저장, `GET /api/audit-logs` 조회 API
@@ -87,143 +87,142 @@
 
 ## 단계 3. 기준정보
 
-**목표**: 이후 모든 트랜잭션의 기반이 되는 마스터 데이터.
+**목표**: 화성 공장 ERP의 마스터 데이터와 MES 매핑.
 
 **작업**
-- [ ] 품목 등록/수정/비활성화 (코드 중복 검증, 사용 중인 품목 삭제 불가)
-- [ ] BOM: 헤더(완제품/반제품) + 라인(자품목, 소요량, 로스율), 다단계 전개 조회 API (`GET /api/boms/{itemCode}/explode?qty=`)
-- [ ] BOM 순환 참조 검증
-- [ ] 거래처: 공급사/고객사, 사업자번호 검증
-- [ ] 저장위치: `1100`(투입대기) `1200`(재공) `3100/3200/3300`(등급 A/B/C) `9000`(폐기) + 구매품 창고
-- [ ] MES 위치 매핑 마스터 (`OUTSIDE→EXT`, `F1-IN→1100` ...) — 가상 ERP의 하드코딩 표를 테이블로
-- [ ] 품목 `mes_managed` 플래그, `CELL-P55` seed
-- [ ] seed: 셀 → 모듈 → 팩 BOM, 공급사 5 · 고객사 5, 창고 3
-- [ ] 프론트: 각 마스터 화면 (React Hook Form + Zod 폼), BOM 트리 조회 화면
+- [ ] 품목 CRUD (코드 중복 검증, 사용 중 품목 비활성화만 허용), `mes_managed` 플래그
+- [ ] seed 교체: 원자재/반제품 더미 제거, `CELL-P55`(EA, `mes_managed=true`) 중심으로
+- [ ] 등급 비율 기준 `grade_yield_standard` (A 85% 등, 적용 시작일) — MES `docs/business/FACTORY.md` 가정값과 맞춤
+- [ ] 저장위치: `1100`(투입대기) `1200`(재공) `3100/3200/3300`(등급 A/B/C) `9000`(폐기), 유형/등급 속성
+- [ ] MES 위치 매핑 마스터 (`OUTSIDE→EXT`, `F1-IN→1100`, `F1-WIP→1200`, `FG-A/B/C→3100/3200/3300`, `SCRAP→9000`)
+- [ ] 거래처: 고객(모듈 공장) `CUST-MOD1` 등, 공급처(조립동)
+- [ ] 문서번호 채번 `document_sequence` (행 잠금, 동시 채번 테스트)
+- [ ] 프론트: 품목, 등급 비율, 저장위치/매핑, 거래처 화면 (React Hook Form + Zod)
 
 **완료 기준**
-- 팩 1개 BOM 전개 시 원자재 소요량이 정확히 계산됨 (단위 테스트)
+- 매핑 표가 MES `ERP_INTERFACE.md` §4와 일치 (테스트로 고정)
+- 동시 채번 중복 0건
 - 공통 완료 조건 충족
 
 **요청 문구**
-> 단계 3을 진행해줘. 품목 CRUD, 다단계 BOM(순환 참조 검증, 전개 API), 거래처, 창고/로케이션을 구현하고 이차전지 셀-모듈-팩 BOM 더미 데이터를 넣어줘.
+> 단계 3을 진행해줘. 품목(mes_managed), 등급 비율 기준, 저장위치, MES 위치 매핑, 거래처, 문서번호 채번을 구현하고 seed를 CELL-P55 중심으로 바꿔줘. 매핑 표는 MES ERP_INTERFACE.md §4와 같아야 해.
 
 ---
 
-## 단계 4. 재고 · LOT · 동시성 제어 ⭐
+## 단계 4. 재고 · 동시성 ⭐
 
-**목표**: 포트폴리오 핵심. 재고 정합성과 동시성.
+**목표**: 저장위치 재고와 원장, 동시성.
 
 **작업**
-- [ ] `stock`(품목 × 저장위치 [× LOT], `version`), `stock_transaction`(원장) 테이블. 셀(`CELL-P55`)은 LOT 없이 수량, LOT은 구매품만 (B-0 결정에 따름)
-- [ ] 입고/출고/이동/조정 서비스, 모든 변동은 원장 기록
-- [ ] 출고 시 FIFO LOT 자동 할당
-- [ ] 동시성: 비관적 락(`@Lock(PESSIMISTIC_WRITE)`) 구현 + 낙관적 락(`@Version` + 재시도) 구현, 설정으로 전환 가능하게
-- [ ] 동시성 테스트: 재고 100에 동시 출고 요청 200건(각 1) → 성공 100, 실패 100, 최종 재고 0 (Testcontainers PostgreSQL)
-- [ ] 두 방식 처리 시간/실패율 비교 결과를 `docs/adr/0001-stock-locking.md`에 기록
-- [ ] 현재고 조회(품목/창고/LOT별), 재고 이력 조회, 안전재고 미달 목록
-- [ ] 프론트: 현재고, 재고 이력, 재고 조정 화면
+- [ ] `stock`(품목 × 저장위치, `version`), `stock_transaction`(원장, 부호 있는 수량, 출처 유형/참조, `biz_date`)
+- [ ] 재고 변경 서비스 단일 진입점 `StockLedgerService.post(movements)`: 관련 행 (품목, 위치) 순서로 `FOR UPDATE`, 음수 금지
+- [ ] ERP 수기 재고 조정 (사유 필수) — MES 대사 `MISMATCH` 시연용
+- [ ] 등급별 가용재고 = 재고 − 할당 (할당은 단계 5에서 채움)
+- [ ] 동시성 테스트: 재고 100에 동시 차감 200건(각 1) → 성공 100, 최종 0 (Testcontainers). 비관적 락 vs 낙관적 락 비교 → `docs/adr/0001-stock-locking.md`
+- [ ] 조회: 저장위치별 현재고, 원장, 등급별 재고 요약
+- [ ] 프론트: 현재고(등급별), 원장, 수기 조정 화면
 
 **완료 기준**
 - 동시성 테스트 통과, ADR 작성
 - 공통 완료 조건 충족
 
 **요청 문구**
-> 단계 4를 진행해줘. LOT 단위 재고와 재고 원장, FIFO 출고를 구현하고, 비관적 락/낙관적 락 두 방식을 모두 구현해서 동시 출고 테스트(Testcontainers)로 비교해줘. 결과는 docs/adr/0001-stock-locking.md에 정리해줘.
+> 단계 4를 진행해줘. 저장위치 재고와 원장, 단일 진입점 재고 서비스(정렬 잠금, 음수 금지), 수기 조정을 구현하고 비관적/낙관적 락을 동시 차감 테스트로 비교해서 docs/adr/0001-stock-locking.md에 정리해줘.
 
 ---
 
-## 단계 5. 구매 · 결재
+## 단계 5. 영업 (수주 · 출하지시)
 
-**목표**: 원자재가 들어오는 흐름.
+**목표**: 등급별 수요와 출하지시.
 
 **작업**
-- [ ] 구매요청 → 발주 → 입고 → 매입 전표(간이)
-- [ ] 발주 상태 전이 `DRAFT → APPROVED → PARTIALLY_RECEIVED → RECEIVED → CLOSED` (도메인 메서드로, 잘못된 전이는 예외)
-- [ ] 부분 입고, 입고 시 LOT 채번 (`{품목코드}-{yyMMdd}-{seq}`), 공급사 LOT 번호 저장
-- [ ] 입고 → 단계 4 재고 서비스 호출 (같은 트랜잭션)
-- [ ] 결재: 기안/승인/반려, 발주에 적용
-- [ ] 프론트: 발주 목록/등록, 입고 처리, 결재함
+- [ ] 수주: 고객, 납기, 라인 = 품목 × 등급(A/B/C) × 수량. 상태 `DRAFT → CONFIRMED → PARTIALLY_SHIPPED → SHIPPED / CLOSED`
+- [ ] 출하지시: 수주 라인에서 생성, `DRAFT → RELEASED → PARTIALLY_SHIPPED → SHIPPED / CLOSED`
+- [ ] 릴리스 시 등급 가용재고 할당 (부족 시 거절), 동시 릴리스 할당 초과 0건 테스트
+- [ ] 릴리스/잔량 마감 시 `change_seq` (카운터 `shipment-order-change`, 행 잠금)
+- [ ] 결재: 수주 확정 (선택)
+- [ ] 프론트: 수주 목록/등록, 출하지시 목록/릴리스/잔량 마감, 등급별 가용재고 표시
 
 **완료 기준**
-- 상태 전이 단위 테스트, 부분 입고 후 재고/원장 정합성 통합 테스트
+- 할당/잔량 마감 후 가용재고 정합성 테스트
 - 공통 완료 조건 충족
 
 **요청 문구**
-> 단계 5를 진행해줘. 구매요청-발주-입고 흐름과 발주 상태 전이, 부분 입고와 LOT 채번, 결재(발주 승인)를 구현해줘. 입고는 재고 서비스와 같은 트랜잭션으로 처리해줘.
+> 단계 5를 진행해줘. 등급별 수주와 출하지시를 구현하고, 출하지시 릴리스 시 등급 가용재고 할당(동시 릴리스 초과 0건)과 change_seq 부여까지 해줘. 출하 확정은 단계 8에서 IF-03 Ship으로 처리할 거라 지금은 상태만 만들어줘.
 
 ---
 
-## 단계 6. 영업
-
-**목표**: 완제품이 나가는 흐름.
-
-**작업**
-- [ ] 수주(고객 = 모듈 공장, **등급별** 수량) → 등급 저장위치 재고 할당 → 출고 → 매출 전표(간이)
-- [ ] 출하 처리 방식은 `04-mes-integration.md` §7 결정에 따름 (IF-05 시 MES의 `Ship` 이동 수신으로 출하 확정)
-- [ ] 가용재고 = 현재고 − 할당재고, 수주 등록 시 체크
-- [ ] 수주 취소 시 할당 해제
-- [ ] 출고 시 할당된 LOT 차감 (단계 4 재사용)
-- [ ] 프론트: 수주 목록/등록, 출고 처리
-
-**완료 기준**
-- 할당/해제/출고 후 가용재고 정합성 테스트
-- 공통 완료 조건 충족
-
-**요청 문구**
-> 단계 6을 진행해줘. 수주-할당-출고 흐름을 구현하고, 가용재고(현재고-할당) 계산과 수주 취소 시 할당 해제까지 테스트로 검증해줘.
-
----
-
-## 단계 7. 생산계획 · 생산오더
+## 단계 6. 생산계획 · 생산오더
 
 **목표**: 수주를 MES가 가져갈 생산오더로 연결.
 
 **작업**
-- [ ] 생산오더: `DRAFT → RELEASED → CANCELLED`, 릴리스 후 수량/납기/품목 변경 금지, 실적 있는 오더 취소 금지(409)
-- [ ] 오더번호 채번 `PRD{yyMMdd}{seq4}` (MES가 `WO-` 접두어를 붙이므로 짧게)
+- [ ] 등급 수율 기반 생산 수량: 등급별 순수요(수주 − 가용재고) ÷ 예상 등급 비율 → 최댓값, 하위 등급 과생산 예상치 표시
+- [ ] 생산계획 → 일 생산오더 (기본 3,200셀/일, 라인 `F1`)
+- [ ] 생산오더 `DRAFT → RELEASED → CANCELLED`, 릴리스 후 수량/납기/품목 변경 금지, 실적 있는 오더 취소 금지(409)
+- [ ] 오더번호 `PRD{yyMMdd}{seq4}` (MES가 `WO-` 접두어를 붙이므로 짧게)
 - [ ] 릴리스 검증: 품목 `mes_managed`, 라인 `F1`
-- [ ] `change_seq` 부여: `integration_counter` 행 `FOR UPDATE` (커서 누락 방지)
-- [ ] 등급 수율 기반 생산 수량 계산 (수주 등급별 수요 ÷ 예상 등급 비율, 기존 등급 재고 차감)
-- [ ] (B-0에서 B안이면) BOM 전개 MRP → 구매요청
-- [ ] 프론트: 생산계획, 생산오더 목록/등록/릴리스/취소
+- [ ] `change_seq` 부여: 카운터 `work-order-change` 행 `FOR UPDATE` (커서 누락 방지)
+- [ ] 프론트: 생산계획(수요/수율/계획 수량), 생산오더 목록/등록/릴리스/취소
 
 **완료 기준**
 - 동시 릴리스 100건 + 커서 조회 반복에서 누락 0건 (Testcontainers)
-- 수율 계산 단위 테스트
+- 수율 계산 단위 테스트 (재고 있음/없음, 등급 혼합 수요)
 - 공통 완료 조건 충족
 
 **요청 문구**
-> 단계 7을 진행해줘. docs/04-mes-integration.md §4-1 규칙대로 생산오더 상태와 change_seq(카운터 행 잠금) 부여를 구현하고, 동시 릴리스 중 커서 누락이 없는지 Testcontainers로 검증해줘. 등급 수율 기반 생산 수량 계산도 넣어줘.
+> 단계 6을 진행해줘. 등급 수율 기반 생산 수량 계산과 생산오더(상태, 변경 금지, change_seq 카운터 행 잠금)를 구현하고, 동시 릴리스 중 커서 누락이 없는지 Testcontainers로 검증해줘.
 
 ---
 
-## 단계 8. MES 연동 (`/erp/v1` 계약 구현) ⭐
+## 단계 7. MES 연동 IF-01~04 (`/erp/v1` 계약) ⭐
 
-**목표**: MES 레포의 가상 ERP를 이 ERP로 교체해도 MES가 그대로 동작한다.
+**목표**: MES 레포의 가상 ERP를 이 ERP로 바꿔 끼워도 MES가 그대로 동작한다.
 
 **작업**
 - [ ] `integration.mes.contract`: MES `Mes.Contracts/ErpContracts.cs`와 동일한 record (camelCase JSON)
 - [ ] IF-01 `GET /erp/v1/work-orders?cursor=` (최대 100건), `GET /erp/v1/work-orders/{no}`
 - [ ] IF-02 `POST /erp/v1/production-reports`: 누적 스냅샷, `STALE`, 오류 코드, 재고 미반영, 이력 테이블
-- [ ] IF-03 `POST /erp/v1/inventory-movements`: 위치 매핑, 재고 행 정렬 잠금, `NEGATIVE_STOCK`, 원장 기록
+- [ ] IF-03 `POST /erp/v1/inventory-movements`: 위치 매핑 → 단계 4 재고 서비스, `NEGATIVE_STOCK` 등 (`Ship`은 단계 8)
 - [ ] IF-04 `GET /erp/v1/stock?item=`: MES 위치 코드로 응답
 - [ ] `processed_message`(멱등, 거절 제외) + `integration_log`(전체) 분리
 - [ ] 422 + `ErpAck`, 400 ProblemDetails, `/erp/v1`은 `ApiResponse` 래퍼 미사용
 - [ ] `X-Api-Key` 검사 (설정 `erp.integration.api-key`, 비우면 off)
-- [ ] local/dev 전용 `/erp/v1/_admin/faults` (가상 ERP와 같은 형식), ERP 수기 재고 조정 화면
+- [ ] local/dev 전용 `/erp/v1/_admin/faults` (가상 ERP와 같은 형식)
 - [ ] local 전용 `MesSimulator`: 커서 pull → Receive/Issue/ProductionReceipt/Scrap → IF-02
 - [ ] 계약 JSON 픽스처 테스트, MES `ErpMockTests` 시나리오 이식, 동시 중복 messageId 테스트
-- [ ] I/F 모니터 화면 (수신 로그, 상태, 오류 코드, 메시지 원문)
-- [ ] `docs/e2e-with-mes.md`: 실제 MES를 `Mes__Erp__BaseUrl=http://localhost:8080/`로 붙여 확인하는 절차
-- [ ] (출하 결정 시) IF-05 출하지시 API
+- [ ] I/F 모니터 화면 (수신 로그, 상태, 오류 코드, 메시지 원문), 생산오더 진행 현황(실적, 등급별 입고)
 
 **완료 기준**
-- 실제 Formation MES를 이 ERP에 붙여서 오더 수신 → 실적/이동 반영 → 대사 `OK` 확인
 - 같은 messageId 동시 2회 → 재고 1회만 반영
+- `MesSimulator`로 생산오더 → 등급별 재고 → 실적까지 화면에서 확인
 - 공통 완료 조건 충족
 
 **요청 문구**
-> 단계 8을 진행해줘. docs/04-mes-integration.md 대로 MES의 /erp/v1 계약(IF-01~04)을 구현해서 Formation MES가 가상 ERP 대신 이 ERP에 붙을 수 있게 해줘. 멱등/거절 미기억/음수 재고/STALE/커서 규칙을 MES ErpMockTests 시나리오로 검증하고, local용 MES 스텁과 I/F 모니터 화면도 만들어줘.
+> 단계 7을 진행해줘. docs/04-mes-integration.md 대로 MES의 /erp/v1 계약(IF-01~04)을 구현해서 Formation MES가 가상 ERP 대신 이 ERP에 붙을 수 있게 해줘. 멱등/거절 미기억/음수 재고/STALE/커서 규칙을 MES ErpMockTests 시나리오로 검증하고, local용 MES 스텁과 I/F 모니터 화면도 만들어줘.
+
+---
+
+## 단계 8. 출하 연동 IF-05 · 실제 MES E2E
+
+**목표**: 출하까지 MES와 재고 원본 흐름을 맞추고, 실제 MES로 전 구간을 확인한다.
+
+**작업**
+- [ ] IF-05 `GET /erp/v1/shipment-orders?cursor=`, `GET /erp/v1/shipment-orders/{no}` (04 §7-1 계약)
+- [ ] IF-03 `Ship` 처리: `SHIPMENT_REQUIRED` / `UNKNOWN_SHIPMENT` / `SHIPMENT_CANCELLED` / `GRADE_MISMATCH` / `SHIP_EXCEEDS`, 부분 출하 누적, 할당 감소, 자동 출하 완료, `shipment_record`
+- [ ] 매출 전표(간이): `Ship` 반영 시 출하 수량 × 단가
+- [ ] 잔량 마감 직후 도착한 `Ship` 거절 시나리오, I/F 모니터에 표시
+- [ ] `MesSimulator`에 IF-05 pull → `Ship` 전송 추가
+- [ ] `docs/e2e-with-mes.md`: 실제 MES를 `Mes__Erp__BaseUrl=http://localhost:8080/`로 붙여 IF-01~04 확인하는 절차 (IF-05는 MES 구현 후)
+- [ ] MES 레포 이슈 초안 `docs/mes-change-requests.md` (M-1~M-5, IF-05 MES 구현 범위 04 §7-4)
+
+**완료 기준**
+- 출하 시나리오 테스트 (부분/초과/마감 후 도착/등급 불일치)
+- 실제 Formation MES 연동으로 생산오더 수신 → 실적/이동 반영 → 대사 `OK` 확인
+- 공통 완료 조건 충족
+
+**요청 문구**
+> 단계 8을 진행해줘. docs/04-mes-integration.md §7 대로 IF-05 출하지시 API와 IF-03 Ship 처리(검증 코드, 부분 출하, 자동 완료, 매출 전표)를 구현하고 MES 스텁에 출하 흐름을 추가해줘. 실제 MES 연동 절차 문서와 MES 레포 변경 요청서도 써줘.
 
 ---
 
@@ -232,9 +231,10 @@
 **작업**
 - [ ] `spring-boot-starter-batch` 추가
 - [ ] 일 마감: 재고 스냅샷 (`stock_snapshot`)
-- [ ] 월 마감: 수불부(기초/입고/출고/기말) 집계, `closing_period` 잠금 → 마감 월 전표 수정 시 예외
+- [ ] 월 마감: 저장위치별 수불부(기초/입고/투입/생산입고/폐기/출하/기말) 집계, `closing_period` 잠금 → 마감 월 전표 수정 시 예외
+- [ ] 마감된 월에 MES 메시지가 도착하면: 업무일자를 다음 달로 처리 (규칙 문서화)
 - [ ] 대량 데이터(재고 원장 100만 건) 생성 스크립트, 배치 chunk 크기 튜닝 결과 기록
-- [ ] 대시보드: 수주 현황, 안전재고 미달, 작업지시 진척률, I/F 실패 건수
+- [ ] 대시보드: 수주 대비 생산/출하, 등급 수율(계획 vs 실적), 등급별 재고, I/F 거절/STALE 건수
 - [ ] 프론트: 마감 실행/이력 화면, 대시보드 차트
 
 **완료 기준**
@@ -255,7 +255,7 @@
 - [ ] 백엔드/프론트 Dockerfile, `docker compose up` 한 번에 전체 기동
 - [ ] 배포 (EC2 또는 Render/Fly.io), 데모 계정
 - [ ] README: 시연 GIF, 아키텍처 다이어그램, ERD, 트러블슈팅 3개, ADR 링크
-- [ ] MES 레포와 상호 링크
+- [ ] MES 레포와 상호 링크, (가능하면) MES 데모에서 이 ERP로 연동하는 시연 영상
 
 **완료 기준**
 - 외부에서 접속 가능한 데모, README만 보고 3가지 방식(H2 / PostgreSQL / mock)으로 실행 가능
