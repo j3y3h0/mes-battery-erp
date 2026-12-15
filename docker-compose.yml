@@ -1,0 +1,24 @@
+# 개발용 PostgreSQL
+#   docker compose up -d db
+#   cd backend && ./gradlew bootRun --args='--spring.profiles.active=dev'
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: battery-erp-db
+    environment:
+      POSTGRES_DB: erp
+      POSTGRES_USER: erp
+      POSTGRES_PASSWORD: erp
+      TZ: Asia/Seoul
+    ports:
+      - "5432:5432"
+    volumes:
+      - erp-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erp -d erp"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  erp-db-data:

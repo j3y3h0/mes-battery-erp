@@ -1,0 +1,11 @@
+# docker compose up -d db 로 띄운 PostgreSQL에 연결하는 개발 프로파일
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/erp
+    username: erp
+    password: erp
+  flyway:
+    locations:
+      - classpath:db/migration/common
+      - classpath:db/migration/{vendor}
+      - classpath:db/seed

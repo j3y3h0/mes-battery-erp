@@ -1,0 +1,20 @@
+# DB 서버 없이 실행하는 로컬 프로파일 (H2 파일 DB, PostgreSQL 호환 모드)
+spring:
+  datasource:
+    url: jdbc:h2:file:./.localdb/erp;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;AUTO_SERVER=TRUE
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  flyway:
+    locations:
+      - classpath:db/migration/common
+      - classpath:db/migration/{vendor}
+      - classpath:db/seed # 로컬에서만 더미 데이터 적재
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true

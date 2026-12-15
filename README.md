@@ -1,0 +1,77 @@
+# mes-battery-erp
+
+MES와 연동되는 이차전지 제조용 Mini ERP (포트폴리오 프로젝트)
+
+구매 → 재고(LOT) → 생산계획 → 영업 흐름을 하나로 연결하고, MES와 작업지시/생산실적을 주고받는 것을 목표로 한다.
+
+| 구분 | 스택 |
+|---|---|
+| Backend | Java 21, Spring Boot 4.2, Spring Data JPA, Flyway, springdoc-openapi |
+| DB | PostgreSQL 17 (로컬은 H2 PostgreSQL 호환 모드) |
+| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query, MSW |
+| Infra | Docker Compose, GitHub Actions |
+
+## 문서
+
+- [개발계획안](docs/01-development-plan.md)
+- [단계별 작업순서 요청서](docs/02-task-requests.md)
+
+## 실행 방법
+
+### 1) DB 설치 없이 실행 (기본)
+
+```bash
+cd backend
+./gradlew bootRun
+```
+
+- `local` 프로파일: H2 파일 DB(`backend/.localdb/`) + 더미 데이터 자동 적재
+- API: http://localhost:8080/api/items
+- Swagger: http://localhost:8080/swagger-ui.html
+- H2 콘솔: http://localhost:8080/h2-console (JDBC URL은 `application-local.yml` 참고, user `sa`)
+- 로컬 DB 초기화: `backend/.localdb` 폴더 삭제 후 재실행
+
+### 2) PostgreSQL로 실행
+
+```bash
+docker compose up -d db
+cd backend
+./gradlew bootRun --args='--spring.profiles.active=dev'
+```
+
+### 3) 프론트엔드
+
+```bash
+cd frontend
+npm install
+npm run dev        # 백엔드(8080)에 연결
+npm run dev:mock   # 백엔드 없이 MSW 더미 데이터로 실행
+```
+
+http://localhost:5173
+
+## 테스트
+
+```bash
+cd backend && ./gradlew test
+```
+
+- H2 기반 API 테스트는 항상 실행
+- PostgreSQL(Testcontainers) 테스트는 Docker가 있을 때만 실행 (CI에서는 항상 실행)
+
+## 프로젝트 구조
+
+```
+mes-battery-erp
+├── backend/                 Spring Boot
+│   └── src/main/resources
+│       ├── application*.yml       프로파일: local / dev / test / prod
+│       └── db
+│           ├── migration/common    공통 DDL
+│           ├── migration/{vendor}  postgresql / h2 전용 DDL
+│           └── seed                더미 데이터 (local, dev)
+├── frontend/                React + Vite
+├── docs/                    개발계획안, 작업 요청서
+├── docker-compose.yml       PostgreSQL
+└── .github/workflows/ci.yml
+```

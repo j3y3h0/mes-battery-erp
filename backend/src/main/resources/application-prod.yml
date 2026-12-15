@@ -1,0 +1,6 @@
+# 배포 프로파일: 접속 정보는 환경변수로만 주입한다.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}

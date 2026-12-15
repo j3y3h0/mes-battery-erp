@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: mes-battery-erp
+  profiles:
+    # 프로파일을 지정하지 않으면 local(H2 + 더미 데이터)로 실행된다.
+    default: local
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # 스키마는 Flyway만 관리한다.
+    properties:
+      hibernate:
+        default_batch_fetch_size: 100
+  flyway:
+    locations:
+      - classpath:db/migration/common
+      - classpath:db/migration/{vendor}
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
