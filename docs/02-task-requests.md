@@ -18,7 +18,7 @@
 - Windows(`scripts\windows\dev.cmd`)에서도 실행되는지 깨지지 않게 유지 (OS 의존 경로/명령 금지)
 - 화면 목록은 공통 `DataGrid` 사용
 
-> 단계 순서는 `03-design-review.md`의 결정 결과에 따라 바뀔 수 있다.
+> 단계 순서는 `03-design-review.md`의 결정 결과에 따라 바뀔 수 있다. 특히 MES 분석 결과 **B-0(범위 재조정)·A-1(수직 슬라이스)** 이 결정되면 단계 3~8을 다시 짠다.
 
 ---
 
@@ -94,7 +94,9 @@
 - [ ] BOM: 헤더(완제품/반제품) + 라인(자품목, 소요량, 로스율), 다단계 전개 조회 API (`GET /api/boms/{itemCode}/explode?qty=`)
 - [ ] BOM 순환 참조 검증
 - [ ] 거래처: 공급사/고객사, 사업자번호 검증
-- [ ] 창고/로케이션: 원자재 창고, 공정 창고, 완제품 창고
+- [ ] 저장위치: `1100`(투입대기) `1200`(재공) `3100/3200/3300`(등급 A/B/C) `9000`(폐기) + 구매품 창고
+- [ ] MES 위치 매핑 마스터 (`OUTSIDE→EXT`, `F1-IN→1100` ...) — 가상 ERP의 하드코딩 표를 테이블로
+- [ ] 품목 `mes_managed` 플래그, `CELL-P55` seed
 - [ ] seed: 셀 → 모듈 → 팩 BOM, 공급사 5 · 고객사 5, 창고 3
 - [ ] 프론트: 각 마스터 화면 (React Hook Form + Zod 폼), BOM 트리 조회 화면
 
@@ -112,7 +114,7 @@
 **목표**: 포트폴리오 핵심. 재고 정합성과 동시성.
 
 **작업**
-- [ ] `lot`, `stock`(품목 × 창고 × LOT, `version`), `stock_transaction`(원장) 테이블
+- [ ] `stock`(품목 × 저장위치 [× LOT], `version`), `stock_transaction`(원장) 테이블. 셀(`CELL-P55`)은 LOT 없이 수량, LOT은 구매품만 (B-0 결정에 따름)
 - [ ] 입고/출고/이동/조정 서비스, 모든 변동은 원장 기록
 - [ ] 출고 시 FIFO LOT 자동 할당
 - [ ] 동시성: 비관적 락(`@Lock(PESSIMISTIC_WRITE)`) 구현 + 낙관적 락(`@Version` + 재시도) 구현, 설정으로 전환 가능하게
@@ -156,7 +158,8 @@
 **목표**: 완제품이 나가는 흐름.
 
 **작업**
-- [ ] 수주 → 재고 할당 → 출고 → 매출 전표(간이)
+- [ ] 수주(고객 = 모듈 공장, **등급별** 수량) → 등급 저장위치 재고 할당 → 출고 → 매출 전표(간이)
+- [ ] 출하 처리 방식은 `04-mes-integration.md` §7 결정에 따름 (IF-05 시 MES의 `Ship` 이동 수신으로 출하 확정)
 - [ ] 가용재고 = 현재고 − 할당재고, 수주 등록 시 체크
 - [ ] 수주 취소 시 할당 해제
 - [ ] 출고 시 할당된 LOT 차감 (단계 4 재사용)
@@ -171,48 +174,56 @@
 
 ---
 
-## 단계 7. 생산계획 · MRP · 작업지시
+## 단계 7. 생산계획 · 생산오더
 
-**목표**: 수주를 생산으로 연결.
+**목표**: 수주를 MES가 가져갈 생산오더로 연결.
 
 **작업**
-- [ ] 생산계획: 수주 기준 계획 수립 (품목, 수량, 납기)
-- [ ] 간이 MRP: BOM 전개 → 총소요량 − 가용재고 − 발주잔량 = 순소요량 → 구매요청 자동 생성
-- [ ] 작업지시 생성/확정/취소, 상태 `PLANNED → RELEASED → IN_PROGRESS → COMPLETED`
-- [ ] 공정 창고로 자재 불출(이동) 처리
-- [ ] 프론트: 생산계획, MRP 결과, 작업지시 화면
+- [ ] 생산오더: `DRAFT → RELEASED → CANCELLED`, 릴리스 후 수량/납기/품목 변경 금지, 실적 있는 오더 취소 금지(409)
+- [ ] 오더번호 채번 `PRD{yyMMdd}{seq4}` (MES가 `WO-` 접두어를 붙이므로 짧게)
+- [ ] 릴리스 검증: 품목 `mes_managed`, 라인 `F1`
+- [ ] `change_seq` 부여: `integration_counter` 행 `FOR UPDATE` (커서 누락 방지)
+- [ ] 등급 수율 기반 생산 수량 계산 (수주 등급별 수요 ÷ 예상 등급 비율, 기존 등급 재고 차감)
+- [ ] (B-0에서 B안이면) BOM 전개 MRP → 구매요청
+- [ ] 프론트: 생산계획, 생산오더 목록/등록/릴리스/취소
 
 **완료 기준**
-- MRP 계산 단위 테스트 (재고/발주잔량 있는 경우 포함)
+- 동시 릴리스 100건 + 커서 조회 반복에서 누락 0건 (Testcontainers)
+- 수율 계산 단위 테스트
 - 공통 완료 조건 충족
 
 **요청 문구**
-> 단계 7을 진행해줘. 수주 기반 생산계획, BOM 전개 MRP(순소요량 계산 후 구매요청 자동 생성), 작업지시 상태 관리를 구현해줘.
+> 단계 7을 진행해줘. docs/04-mes-integration.md §4-1 규칙대로 생산오더 상태와 change_seq(카운터 행 잠금) 부여를 구현하고, 동시 릴리스 중 커서 누락이 없는지 Testcontainers로 검증해줘. 등급 수율 기반 생산 수량 계산도 넣어줘.
 
 ---
 
-## 단계 8. MES 연동 ⭐
+## 단계 8. MES 연동 (`/erp/v1` 계약 구현) ⭐
 
-**목표**: ERP ↔ MES 연동을 안정적으로.
+**목표**: MES 레포의 가상 ERP를 이 ERP로 교체해도 MES가 그대로 동작한다.
 
 **작업**
-- [ ] `outbox_event`: 작업지시 확정 시 같은 트랜잭션으로 이벤트 저장
-- [ ] 스케줄러가 outbox를 읽어 MES로 전송, 지수 백오프 재시도, N회 초과 `FAILED`
-- [ ] `MesClient` 인터페이스 + REST 구현 (`RestClient`), 타임아웃 설정
-- [ ] 수신 API: `POST /api/integration/mes/production-results`, `.../material-consumptions` (`Idempotency-Key` 필수)
-- [ ] `inbound_message` 멱등 처리: 같은 키 재수신 시 기존 결과 반환
-- [ ] 실적 수신 → 완제품/반제품 입고 + 투입 자재 차감 + `lot_genealogy` 저장
-- [ ] local 프로파일용 MES 스텁 (작업지시 받으면 일정 시간 후 실적 콜백)
-- [ ] I/F 모니터링 화면: 송수신 목록, 상태, 오류 메시지, 수동 재전송
-- [ ] 연동 명세 `docs/mes-interface.md` (요청/응답 예시, 오류 코드)
+- [ ] `integration.mes.contract`: MES `Mes.Contracts/ErpContracts.cs`와 동일한 record (camelCase JSON)
+- [ ] IF-01 `GET /erp/v1/work-orders?cursor=` (최대 100건), `GET /erp/v1/work-orders/{no}`
+- [ ] IF-02 `POST /erp/v1/production-reports`: 누적 스냅샷, `STALE`, 오류 코드, 재고 미반영, 이력 테이블
+- [ ] IF-03 `POST /erp/v1/inventory-movements`: 위치 매핑, 재고 행 정렬 잠금, `NEGATIVE_STOCK`, 원장 기록
+- [ ] IF-04 `GET /erp/v1/stock?item=`: MES 위치 코드로 응답
+- [ ] `processed_message`(멱등, 거절 제외) + `integration_log`(전체) 분리
+- [ ] 422 + `ErpAck`, 400 ProblemDetails, `/erp/v1`은 `ApiResponse` 래퍼 미사용
+- [ ] `X-Api-Key` 검사 (설정 `erp.integration.api-key`, 비우면 off)
+- [ ] local/dev 전용 `/erp/v1/_admin/faults` (가상 ERP와 같은 형식), ERP 수기 재고 조정 화면
+- [ ] local 전용 `MesSimulator`: 커서 pull → Receive/Issue/ProductionReceipt/Scrap → IF-02
+- [ ] 계약 JSON 픽스처 테스트, MES `ErpMockTests` 시나리오 이식, 동시 중복 messageId 테스트
+- [ ] I/F 모니터 화면 (수신 로그, 상태, 오류 코드, 메시지 원문)
+- [ ] `docs/e2e-with-mes.md`: 실제 MES를 `Mes__Erp__BaseUrl=http://localhost:8080/`로 붙여 확인하는 절차
+- [ ] (출하 결정 시) IF-05 출하지시 API
 
 **완료 기준**
-- MES 다운 → 복구 시 자동 재전송 테스트
-- 같은 실적 2회 수신 시 재고 1회만 반영 테스트
+- 실제 Formation MES를 이 ERP에 붙여서 오더 수신 → 실적/이동 반영 → 대사 `OK` 확인
+- 같은 messageId 동시 2회 → 재고 1회만 반영
 - 공통 완료 조건 충족
 
 **요청 문구**
-> 단계 8을 진행해줘. Transactional Outbox로 작업지시를 MES에 전송하고(재시도/실패 처리 포함), MES 실적·자재소모 수신 API를 Idempotency-Key로 멱등하게 만들어줘. LOT 계보 저장, local용 MES 스텁, I/F 모니터링 화면, docs/mes-interface.md도 만들어줘.
+> 단계 8을 진행해줘. docs/04-mes-integration.md 대로 MES의 /erp/v1 계약(IF-01~04)을 구현해서 Formation MES가 가상 ERP 대신 이 ERP에 붙을 수 있게 해줘. 멱등/거절 미기억/음수 재고/STALE/커서 규칙을 MES ErpMockTests 시나리오로 검증하고, local용 MES 스텁과 I/F 모니터 화면도 만들어줘.
 
 ---
 

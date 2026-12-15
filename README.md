@@ -2,7 +2,8 @@
 
 MES와 연동되는 이차전지 제조용 Mini ERP (포트폴리오 프로젝트)
 
-구매 → 재고(LOT) → 생산계획 → 영업 흐름을 하나로 연결하고, MES와 작업지시/생산실적을 주고받는 것을 목표로 한다.
+수주 → 생산계획 → MES 연동 → 등급별 재고 → 출하 흐름을 하나로 연결한다.
+[Formation MES](https://github.com/j3y3h0/mes-battery-formation)의 가상 ERP(`Mes.Erp.Mock`)를 대체하는 실제 ERP로, MES의 `/erp/v1` 계약(생산오더·실적·재고 이동·재고 조회)을 그대로 구현하는 것을 목표로 한다.
 
 | 구분 | 스택 |
 |---|---|
@@ -16,6 +17,7 @@ MES와 연동되는 이차전지 제조용 Mini ERP (포트폴리오 프로젝�
 - [개발계획안](docs/01-development-plan.md)
 - [단계별 작업순서 요청서](docs/02-task-requests.md)
 - [설계 보강 및 개선 제안](docs/03-design-review.md)
+- [MES 연동 설계 (Formation MES ↔ ERP)](docs/04-mes-integration.md)
 - [Windows 로컬 개발 환경](docs/windows-setup.md)
 
 ## 실행 방법

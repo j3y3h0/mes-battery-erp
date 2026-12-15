@@ -1,7 +1,9 @@
 # 개발계획안: MES 연동 이차전지 Mini ERP
 
 > 스택: Java 21 · Spring Boot 4 · PostgreSQL · React 19 · TypeScript
-> 목표: 이차전지 셀/모듈/팩 제조 MES와 연동되는 "작지만 끝까지 연결된" ERP
+> 목표: 이차전지 화성 공장 MES([mes-battery-formation](https://github.com/j3y3h0/mes-battery-formation))와 연동되는 "작지만 끝까지 연결된" ERP
+>
+> ⚠️ MES 분석 결과 범위 재조정이 제안되어 있다 ([03-design-review.md B-0](./03-design-review.md)). 결정되면 4·5·9장을 갱신한다.
 
 ---
 
@@ -9,7 +11,8 @@
 
 | 구분 | 내용 |
 |---|---|
-| 핵심 목표 | 구매 → 재고 → 생산계획 → 영업(수주/출고)까지 하나의 흐름이 끊기지 않고 동작 |
+| 핵심 목표 | 수주 → 생산계획 → **MES 연동(생산오더/실적/재고 이동)** → 등급별 재고 → 출하까지 하나의 흐름이 끊기지 않고 동작 |
+| 연동 방식 | MES 레포의 가상 ERP(`Mes.Erp.Mock`)를 이 ERP로 교체. MES의 `/erp/v1` 계약(IF-01~04)을 그대로 구현 |
 | 도메인 | 이차전지 제조 (양극재·음극재·전해액·분리막 → 전극 → 셀 → 모듈 → 팩) |
 | 차별화 포인트 | LOT 단위 재고, 재고 동시성 제어, 트랜잭션 정합성, 월마감 배치, 감사 로그, MES 연동 안정성 |
 | 실행 편의성 | **DB 서버가 없어도 `./gradlew bootRun` 한 번에 실행** (H2 + 더미 데이터), 프론트는 백엔드 없이 `npm run dev:mock` |
@@ -116,18 +119,26 @@ backend/src/main/resources/db
 ## 4. 도메인 개요 (이차전지)
 
 ```
-원자재                     반제품                   완제품
-양극재(NCM) ─┐
-도전재/바인더 ─┼─ 믹싱/코팅 → 양극 전극 롤 ─┐
-알루미늄박 ──┘                              ├─ 적층/조립 → 셀 → 모듈 → 팩
-음극재(흑연) ─┬─ 믹싱/코팅 → 음극 전극 롤 ─┘      ▲
-동박 ────────┘                                    │
-분리막 · 전해액 · 파우치 · 탭 ─────────────────────┘
+[조립동 (외부)]            [화성 공장 F1 = Formation MES]                         [모듈 공장 (고객)]
+전극 → 조립 → 주액/실링 ──▶ 투입대기 → 충방전 → 에이징 → 디개싱 → OCV/IR → 그레이딩 ──▶ 등급별 출하
+  (MES/ERP 범위 밖)          F1-IN      F1-WIP ............................. FG-A/B/C, SCRAP
 ```
 
-- 모든 원자재/반제품/완제품은 **LOT 관리** (MES 추적성과 연결)
-- 단위: KG, M, L, EA, ROLL
-- 품목코드 규칙: `RM-`(원자재), `SF-`(반제품), `FG-`(완제품)
+- 제품: 파우치형 NCM 셀 `CELL-P55` (55Ah). 하루 목표 3,200셀 = 트레이 100개 (MES 가정값)
+- **등급은 품목이 아니라 저장위치**로 구분: A/B/C 양품, NG 폐기
+- 셀 ID·트레이·충방전 이력은 MES 전용. ERP로는 **수량**만 온다
+- ERP 저장위치 (MES 매핑, MES 명세 기준)
+
+| MES | ERP | 의미 |
+|---|---|---|
+| `OUTSIDE` | `EXT` | 외부(조립동/출하처). 재고 계산 제외 |
+| `F1-IN` | `1100` | 화성 투입 대기 |
+| `F1-WIP` | `1200` | 화성 재공 |
+| `FG-A` / `FG-B` / `FG-C` | `3100` / `3200` / `3300` | 완제품 등급별 |
+| `SCRAP` | `9000` | 폐기 |
+
+- 원자재(양극재, 음극재, 전해액 등)는 조립동 영역이라 MES와 연결되지 않는다 → 구매/BOM은 범위 재조정 결정(B-0)에 따름
+- 품목코드 규칙: `CELL-`(셀), `RM-`(원자재), `SF-`(반제품), `FG-`(완제품 기타)
 
 ---
 
@@ -151,11 +162,15 @@ backend/src/main/resources/db
 - 선입선출(FIFO) LOT 자동 할당
 - 안전재고 미달 알림
 
-### 5-4. 생산계획 ⭐ (MES 연동 지점)
-- 수주 기반 생산계획
-- 간이 MRP: BOM 전개 → 소요량 → 부족분 구매요청 자동 생성
-- 작업지시 생성 → **MES 전송**
-- MES 생산실적/자재소모/불량 수신 → 재고 반영 (투입 LOT → 생산 LOT 연결)
+### 5-4. 생산계획 · MES 연동 ⭐
+- 생산오더 등록 → 릴리스 (`DRAFT → RELEASED → CANCELLED`), 릴리스 후 수량/납기 변경 금지
+- **등급 수율 기반 생산 수량 계산**: 수주 등급별 수요 ÷ 예상 등급 비율 (예: A등급 85%)
+- MES 연동 (MES가 호출하는 서버 API, [04-mes-integration.md](./04-mes-integration.md))
+  - IF-01 생산오더 커서 조회 (커서 누락 방지)
+  - IF-02 실적 누적 스냅샷 수신 (STALE, 멱등)
+  - IF-03 재고 이동 수신 → 등급별 재고 반영 (멱등, 음수 재고 거절)
+  - IF-04 재고 조회 (MES 일일 대사)
+- I/F 수신 모니터 화면, local 프로파일 MES 스텁
 
 ### 5-5. 영업
 - 수주 → 가용재고 체크(현재고 − 할당) → 출고 → 매출 전표
@@ -176,16 +191,18 @@ backend/src/main/resources/db
 
 ### 6-1. 전체 구성
 ```
-[React SPA] ──/api (Vite proxy)──> [ERP API: Spring Boot] ──JPA──> [PostgreSQL | H2]
+[React SPA] ──/api (Vite proxy)──> [ERP: Spring Boot :8080] ──JPA──> [PostgreSQL | H2]
+                                          ▲  /erp/v1 (MES 계약)
+          IF-01 GET work-orders?cursor ───┤
+          IF-02 POST production-reports ──┤   (MES 아웃박스, 백오프 재시도)
+          IF-03 POST inventory-movements ─┤
+          IF-04 GET stock (대사) ──────────┤
                                           │
-                                          │ 작업지시 (Outbox → REST)
-                                          ▼
-                                    [MES (별도 프로젝트)]
+                     [Formation MES (.NET 8) :5100]  ── Mes__Erp__BaseUrl=http://localhost:8080/
                                           │
-                                          │ 생산실적/자재소모 (REST + Idempotency-Key)
-                                          ▼
-                                    [ERP API]
+                     [MES Copilot (FastAPI) :5810]   (MES 데이터 조회, 향후 ERP 툴 추가 후보)
 ```
+ERP는 MES를 호출하지 않는다. MES가 ERP를 호출한다 (MES ADR-006).
 
 ### 6-2. 백엔드 패키지 (모듈별 레이어드)
 ```
@@ -226,15 +243,17 @@ frontend/src
 | `bom`, `bom_line` | BOM 헤더/라인 |
 | `partner` | 거래처 |
 | `warehouse`, `location` | 창고, 로케이션 |
-| `lot` | LOT 마스터 (품목, LOT번호, 입고/생산일, 공급사 LOT) |
-| `stock` | 현재고 (품목 × 창고 × LOT), `version` 컬럼 |
+| `storage_location`, `location_mapping` | ERP 저장위치, MES 위치 코드 매핑 |
+| `lot` | (구매품용, B-0 결정에 따름) 셀은 LOT 없이 수량 관리 |
+| `stock` | 현재고 (품목 × 저장위치 [× LOT]), `version` 컬럼 |
 | `stock_transaction` | 재고 원장 |
 | `purchase_order(_line)`, `goods_receipt(_line)` | 발주, 입고 |
 | `sales_order(_line)`, `shipment(_line)` | 수주, 출고 |
-| `production_plan`, `work_order` | 생산계획, 작업지시 |
-| `lot_genealogy` | 투입 LOT → 생산 LOT 연결 |
-| `outbox_event` | MES 송신 이벤트 |
-| `inbound_message` | MES 수신 메시지 (멱등키 UNIQUE) |
+| `production_plan`, `production_order` | 생산계획, 생산오더 (`change_seq`: MES 커서용) |
+| `integration_counter` | 커서 순번 부여 (행 잠금) |
+| `production_report`, `production_report_history` | MES 실적 최신 스냅샷, 이력 |
+| `processed_message` | 멱등 판정 (반영/중복/STALE만, 거절 제외) |
+| `integration_log` | MES 수신 전체 기록 (모니터 화면) |
 | `approval(_line)` | 결재 |
 | `closing_period` | 마감 기간 |
 
@@ -242,19 +261,17 @@ frontend/src
 
 ## 8. MES 연동 설계
 
-| 방향 | 데이터 | 방식 |
-|---|---|---|
-| ERP → MES | 작업지시, 품목/BOM 마스터 | Transactional Outbox + 스케줄러 전송 |
-| MES → ERP | 생산실적, 자재소모(LOT), 불량 | REST 콜백 + `Idempotency-Key` |
+상세: [`04-mes-integration.md`](./04-mes-integration.md)
 
-1. **Outbox**: 작업지시와 전송 이벤트를 같은 트랜잭션에 저장
-2. **재시도**: 지수 백오프, N회 초과 시 `FAILED` → 화면에서 수동 재전송
-3. **멱등성**: `inbound_message.idempotency_key` UNIQUE
-4. **I/F 모니터링 화면**: 송수신 로그, 상태, 오류, 재전송
-5. 전송부는 인터페이스로 분리 (REST → Kafka 교체 가능)
-6. MES가 없을 때를 위한 **MES 스텁(Mock) 컨트롤러** 제공 (local 프로파일)
+| ID | 방향 | ERP 엔드포인트 | 핵심 규칙 |
+|---|---|---|---|
+| IF-01 | ERP → MES (MES pull) | `GET /erp/v1/work-orders?cursor=` | 단조 증가 `change_seq`, 커서 누락 방지 |
+| IF-02 | MES → ERP | `POST /erp/v1/production-reports` | 누적 스냅샷, `STALE`, 재고 미반영 |
+| IF-03 | MES → ERP | `POST /erp/v1/inventory-movements` | 이동 1건 = 재고 반영 1회, `NEGATIVE_STOCK` |
+| IF-04 | MES → ERP | `GET /erp/v1/stock?item=` | MES 위치 코드로 응답 |
+| IF-05 | ERP → MES (제안) | `GET /erp/v1/shipment-orders?cursor=` | 출하지시, MES 레포 과제 |
 
----
+공통: `messageId` 멱등, 업무 거절은 422 + `REJECTED`(기억하지 않음), 일시 장애는 503 (MES가 재시도).
 
 ## 9. 일정 (약 10주, 주 15~20시간)
 
@@ -267,8 +284,8 @@ frontend/src
 | 4 | 4 | 재고 + LOT + 동시성 제어 |
 | 5 | 5 | 구매 (발주 → 입고), 결재 |
 | 6 | 6 | 영업 (수주 → 출고) |
-| 7 | 7 | 생산계획, MRP, 작업지시 |
-| 8 | 8 | MES 연동 |
+| 7 | 7 | 생산계획, 생산오더 |
+| 8 | 8 | MES 연동 (`/erp/v1` 계약 구현) |
 | 9 | 9 | 배치(마감), 대시보드 |
 | 10 | 10 | 성능/리팩토링, 문서화, 배포 |
 
@@ -300,4 +317,5 @@ frontend/src
 | 범위 과다로 미완성 | 회계/인사 제외, 단계 8(MES 연동)까지를 1차 완료선으로 |
 | H2/PostgreSQL 차이 | 표준 SQL, 벤더별 마이그레이션, CI는 PostgreSQL |
 | 화면 개발 시간 과다 | 공통 그리드 컴포넌트 재사용 |
-| MES API 변경 | `integration` 패키지 격리, DTO 버전 관리, 계약 테스트 |
+| MES API 변경 | `integration.mes` 패키지 격리, MES 계약 JSON 픽스처 테스트, MES 레포 develop 변경 주기적 확인 |
+| MES 쪽 변경이 필요한 기능 (출하 IF-05, API Key, goodByGrade) | ERP는 먼저 구현하고 local MES 스텁으로 검증, MES 변경은 MES 레포 과제로 분리 |
