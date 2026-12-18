@@ -1,0 +1,9 @@
+package com.batteryerp.erp.masterdata.location.domain;
+
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface StorageLocationRepository extends JpaRepository<StorageLocation, Long> {
+
+    List<StorageLocation> findAllByOrderByCodeAsc();
+}

@@ -10,6 +10,12 @@ const AuditLogPage = lazy(() =>
   import('../features/audit/AuditLogPage').then((module) => ({ default: module.AuditLogPage })),
 )
 const LoginPage = lazy(() => import('../features/auth/LoginPage').then((module) => ({ default: module.LoginPage })))
+const LocationPage = lazy(() => import('../features/master/masterPages').then((module) => ({ default: module.LocationPage })))
+const MappingPage = lazy(() => import('../features/master/masterPages').then((module) => ({ default: module.MappingPage })))
+const GradeYieldPage = lazy(() =>
+  import('../features/master/masterPages').then((module) => ({ default: module.GradeYieldPage })),
+)
+const PartnerPage = lazy(() => import('../features/master/masterPages').then((module) => ({ default: module.PartnerPage })))
 
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<p>불러오는 중...</p>}>{children}</Suspense>
@@ -35,6 +41,38 @@ export function AuditLogRoute() {
   return (
     <LazyPage>
       <AuditLogPage />
+    </LazyPage>
+  )
+}
+
+export function LocationRoute() {
+  return (
+    <LazyPage>
+      <LocationPage />
+    </LazyPage>
+  )
+}
+
+export function MappingRoute() {
+  return (
+    <LazyPage>
+      <MappingPage />
+    </LazyPage>
+  )
+}
+
+export function GradeYieldRoute() {
+  return (
+    <LazyPage>
+      <GradeYieldPage />
+    </LazyPage>
+  )
+}
+
+export function PartnerRoute() {
+  return (
+    <LazyPage>
+      <PartnerPage />
     </LazyPage>
   )
 }

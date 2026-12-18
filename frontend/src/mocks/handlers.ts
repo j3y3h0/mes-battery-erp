@@ -77,6 +77,75 @@ export const handlers = [
     })
   }),
 
+  http.post('/api/items', async ({ request }) => {
+    const body = (await request.json()) as (typeof items)[number]
+    if (items.some((item) => item.code === body.code)) {
+      return HttpResponse.json(
+        { success: false, data: null, error: { code: 'I002', message: '이미 등록된 품목 코드입니다.' } },
+        { status: 409 },
+      )
+    }
+    const created = { ...body, id: items.length + 1, active: true }
+    items.push(created)
+    return HttpResponse.json({ success: true, data: created, error: null })
+  }),
+
+  http.get('/api/storage-locations', () =>
+    HttpResponse.json({
+      success: true,
+      data: [
+        { code: 'EXT', name: '외부', locationType: 'EXTERNAL', grade: null, active: true },
+        { code: '1100', name: '투입대기', locationType: 'INPUT', grade: null, active: true },
+        { code: '1200', name: '재공', locationType: 'WIP', grade: null, active: true },
+        { code: '3100', name: '완제품 A', locationType: 'FG', grade: 'A', active: true },
+        { code: '3200', name: '완제품 B', locationType: 'FG', grade: 'B', active: true },
+        { code: '3300', name: '완제품 C', locationType: 'FG', grade: 'C', active: true },
+        { code: '9000', name: '폐기', locationType: 'SCRAP', grade: 'NG', active: true },
+      ],
+      error: null,
+    }),
+  ),
+
+  http.get('/api/location-mappings', () =>
+    HttpResponse.json({
+      success: true,
+      data: [
+        { externalCode: 'F1-IN', erpCode: '1100', external: false },
+        { externalCode: 'F1-WIP', erpCode: '1200', external: false },
+        { externalCode: 'FG-A', erpCode: '3100', external: false },
+        { externalCode: 'FG-B', erpCode: '3200', external: false },
+        { externalCode: 'FG-C', erpCode: '3300', external: false },
+        { externalCode: 'OUTSIDE', erpCode: 'EXT', external: true },
+        { externalCode: 'SCRAP', erpCode: '9000', external: false },
+      ],
+      error: null,
+    }),
+  ),
+
+  http.get('/api/grade-yields', () =>
+    HttpResponse.json({
+      success: true,
+      data: [
+        { itemCode: 'CELL-P55', grade: 'A', ratio: 0.85, effectiveFrom: '2026-01-01' },
+        { itemCode: 'CELL-P55', grade: 'B', ratio: 0.08, effectiveFrom: '2026-01-01' },
+        { itemCode: 'CELL-P55', grade: 'C', ratio: 0.04, effectiveFrom: '2026-01-01' },
+        { itemCode: 'CELL-P55', grade: 'NG', ratio: 0.03, effectiveFrom: '2026-01-01' },
+      ],
+      error: null,
+    }),
+  ),
+
+  http.get('/api/partners', () =>
+    HttpResponse.json({
+      success: true,
+      data: [
+        { code: 'CUST-MOD1', name: '모듈 공장', partnerType: 'CUSTOMER', active: true },
+        { code: 'SUP-ASM1', name: '조립동', partnerType: 'SUPPLIER', active: true },
+      ],
+      error: null,
+    }),
+  ),
+
   http.get('/api/items/:code', ({ params }) => {
     const item = items.find((i) => i.code === params.code)
     if (!item) {

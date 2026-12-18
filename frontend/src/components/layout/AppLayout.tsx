@@ -4,6 +4,10 @@ import { clearSession, loadSession, type AppRole } from '../../api/session'
 const menus: { to: string; label: string; roles: AppRole[] }[] = [
   { to: '/', label: '대시보드', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
   { to: '/items', label: '품목 관리', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
+  { to: '/locations', label: '저장위치', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
+  { to: '/location-mappings', label: '위치 매핑', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
+  { to: '/grade-yields', label: '등급 비율', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
+  { to: '/partners', label: '거래처', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
   { to: '/audit-logs', label: '감사 로그', roles: ['ADMIN'] },
 ]
 

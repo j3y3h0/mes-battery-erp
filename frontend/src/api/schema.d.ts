@@ -4,6 +4,59 @@
  */
 
 export interface paths {
+    "/api/items/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 품목 단건 조회 */
+        get: operations["get"];
+        /** 품목 수정 */
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 품목 목록 조회 */
+        get: operations["list"];
+        put?: never;
+        /** 품목 등록 */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{code}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 품목 비활성화 */
+        post: operations["deactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/refresh": {
         parameters: {
             query?: never;
@@ -36,15 +89,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/items": {
+    "/api/storage-locations": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** 품목 목록 조회 */
-        get: operations["list"];
+        get: operations["locations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -53,15 +105,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/items/{code}": {
+    "/api/partners": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** 품목 단건 조회 */
-        get: operations["get"];
+        get: operations["partners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/location-mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mappings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grade-yields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["yields"];
         put?: never;
         post?: never;
         delete?: never;
@@ -90,6 +173,38 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ItemRequest: {
+            code: string;
+            name: string;
+            /** @enum {string} */
+            itemType: "RAW_MATERIAL" | "SEMI_FINISHED" | "FINISHED_GOOD";
+            unit: string;
+            safetyStock: number;
+            lotManaged?: boolean;
+            mesManaged?: boolean;
+        };
+        ApiResponseItemResponse: {
+            success?: boolean;
+            data?: components["schemas"]["ItemResponse"];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        ErrorBody: {
+            code?: string;
+            message?: string;
+        };
+        ItemResponse: {
+            /** Format: int64 */
+            id?: number;
+            code?: string;
+            name?: string;
+            /** @enum {string} */
+            itemType?: "RAW_MATERIAL" | "SEMI_FINISHED" | "FINISHED_GOOD";
+            unit?: string;
+            safetyStock?: number;
+            lotManaged?: boolean;
+            mesManaged?: boolean;
+            active?: boolean;
+        };
         RefreshRequest: {
             refreshToken: string;
         };
@@ -97,10 +212,6 @@ export interface components {
             success?: boolean;
             data?: components["schemas"]["TokenResponse"];
             error?: components["schemas"]["ErrorBody"];
-        };
-        ErrorBody: {
-            code?: string;
-            message?: string;
         };
         TokenResponse: {
             accessToken?: string;
@@ -112,6 +223,39 @@ export interface components {
         LoginRequest: {
             username: string;
             password: string;
+        };
+        ApiResponseListStorageLocationResponse: {
+            success?: boolean;
+            data?: components["schemas"]["StorageLocationResponse"][];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        StorageLocationResponse: {
+            code?: string;
+            name?: string;
+            locationType?: string;
+            grade?: string;
+            active?: boolean;
+        };
+        ApiResponseListPartnerResponse: {
+            success?: boolean;
+            data?: components["schemas"]["PartnerResponse"][];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        PartnerResponse: {
+            code?: string;
+            name?: string;
+            partnerType?: string;
+            active?: boolean;
+        };
+        ApiResponseListLocationMappingResponse: {
+            success?: boolean;
+            data?: components["schemas"]["LocationMappingResponse"][];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        LocationMappingResponse: {
+            externalCode?: string;
+            erpCode?: string;
+            external?: boolean;
         };
         Pageable: {
             /** Format: int32 */
@@ -125,18 +269,6 @@ export interface components {
             data?: components["schemas"]["PageResponseItemResponse"];
             error?: components["schemas"]["ErrorBody"];
         };
-        ItemResponse: {
-            /** Format: int64 */
-            id?: number;
-            code?: string;
-            name?: string;
-            /** @enum {string} */
-            itemType?: "RAW_MATERIAL" | "SEMI_FINISHED" | "FINISHED_GOOD";
-            unit?: string;
-            safetyStock?: number;
-            lotManaged?: boolean;
-            active?: boolean;
-        };
         PageResponseItemResponse: {
             content?: components["schemas"]["ItemResponse"][];
             /** Format: int32 */
@@ -148,10 +280,17 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
-        ApiResponseItemResponse: {
+        ApiResponseListGradeYieldResponse: {
             success?: boolean;
-            data?: components["schemas"]["ItemResponse"];
+            data?: components["schemas"]["GradeYieldResponse"][];
             error?: components["schemas"]["ErrorBody"];
+        };
+        GradeYieldResponse: {
+            itemCode?: string;
+            grade?: string;
+            ratio?: number;
+            /** Format: date */
+            effectiveFrom?: string;
         };
         ApiResponsePageResponseAuditLogResponse: {
             success?: boolean;
@@ -190,6 +329,123 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseItemResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseItemResponse"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query: {
+                itemType?: "RAW_MATERIAL" | "SEMI_FINISHED" | "FINISHED_GOOD";
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseItemResponse"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseItemResponse"];
+                };
+            };
+        };
+    };
+    deactivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseItemResponse"];
+                };
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -238,12 +494,9 @@ export interface operations {
             };
         };
     };
-    list: {
+    locations: {
         parameters: {
-            query: {
-                itemType?: "RAW_MATERIAL" | "SEMI_FINISHED" | "FINISHED_GOOD";
-                pageable: components["schemas"]["Pageable"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -256,18 +509,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponsePageResponseItemResponse"];
+                    "*/*": components["schemas"]["ApiResponseListStorageLocationResponse"];
                 };
             };
         };
     };
-    get: {
+    partners: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                code: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -278,7 +529,47 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseItemResponse"];
+                    "*/*": components["schemas"]["ApiResponseListPartnerResponse"];
+                };
+            };
+        };
+    };
+    mappings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListLocationMappingResponse"];
+                };
+            };
+        };
+    };
+    yields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListGradeYieldResponse"];
                 };
             };
         };

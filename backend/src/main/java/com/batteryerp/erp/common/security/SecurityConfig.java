@@ -38,6 +38,7 @@ public class SecurityConfig {
                     }
                     auth.requestMatchers("/api/audit-logs/**").hasRole(AppRole.ADMIN.name());
                     auth.requestMatchers(HttpMethod.GET, "/api/**").authenticated();
+                    auth.requestMatchers("/api/**").hasRole(AppRole.ADMIN.name());
                     auth.anyRequest().authenticated();
                 })
                 .exceptionHandling(handler -> handler.authenticationEntryPoint(

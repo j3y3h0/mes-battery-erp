@@ -90,14 +90,14 @@
 **목표**: 화성 공장 ERP의 마스터 데이터와 MES 매핑.
 
 **작업**
-- [ ] 품목 CRUD (코드 중복 검증, 사용 중 품목 비활성화만 허용), `mes_managed` 플래그
-- [ ] seed 교체: 원자재/반제품 더미 제거, `CELL-P55`(EA, `mes_managed=true`) 중심으로
-- [ ] 등급 비율 기준 `grade_yield_standard` (A 85% 등, 적용 시작일) — MES `docs/business/FACTORY.md` 가정값과 맞춤
-- [ ] 저장위치: `1100`(투입대기) `1200`(재공) `3100/3200/3300`(등급 A/B/C) `9000`(폐기), 유형/등급 속성
-- [ ] MES 위치 매핑 마스터 (`OUTSIDE→EXT`, `F1-IN→1100`, `F1-WIP→1200`, `FG-A/B/C→3100/3200/3300`, `SCRAP→9000`)
-- [ ] 거래처: 고객(모듈 공장) `CUST-MOD1` 등, 공급처(조립동)
-- [ ] 문서번호 채번 `document_sequence` (행 잠금, 동시 채번 테스트)
-- [ ] 프론트: 품목, 등급 비율, 저장위치/매핑, 거래처 화면 (React Hook Form + Zod)
+- [x] 품목 CRUD (코드 중복 검증, 사용 중 품목 비활성화만 허용), `mes_managed` 플래그
+- [x] seed 교체: 원자재/반제품 더미 제거, `CELL-P55`(EA, `mes_managed=true`) 중심으로
+- [x] 등급 비율 기준 `grade_yield_standard` (A 85% 등, 적용 시작일) — MES `docs/business/FACTORY.md` 가정값과 맞춤
+- [x] 저장위치: `1100`(투입대기) `1200`(재공) `3100/3200/3300`(등급 A/B/C) `9000`(폐기), 유형/등급 속성
+- [x] MES 위치 매핑 마스터 (`OUTSIDE→EXT`, `F1-IN→1100`, `F1-WIP→1200`, `FG-A/B/C→3100/3200/3300`, `SCRAP→9000`)
+- [x] 거래처: 고객(모듈 공장) `CUST-MOD1` 등, 공급처(조립동)
+- [x] 문서번호 채번 `document_sequence` (행 잠금, 동시 채번 테스트)
+- [x] 프론트: 품목, 등급 비율, 저장위치/매핑, 거래처 화면 (React Hook Form + Zod)
 
 **완료 기준**
 - 매핑 표가 MES `ERP_INTERFACE.md` §4와 일치 (테스트로 고정)

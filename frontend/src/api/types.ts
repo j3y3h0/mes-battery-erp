@@ -6,7 +6,7 @@ type ItemPageSchema = components['schemas']['PageResponseItemResponse']
 export type ItemType = NonNullable<ItemSchema['itemType']>
 
 /** OpenAPI `ItemResponse`. 응답 필드는 항상 채워져 온다. */
-export type Item = Required<ItemSchema>
+export type Item = Required<ItemSchema> & { mesManaged: boolean }
 
 export type ItemPage = Omit<Required<ItemPageSchema>, 'content'> & {
   content: Item[]

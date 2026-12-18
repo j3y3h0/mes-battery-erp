@@ -50,10 +50,52 @@ public class Item extends BaseEntity {
     @Column(name = "lot_managed", nullable = false)
     private boolean lotManaged;
 
+    @Column(name = "mes_managed", nullable = false)
+    private boolean mesManaged;
+
     @Column(nullable = false)
     private boolean active;
 
+    public static Item create(
+            String code,
+            String name,
+            ItemType itemType,
+            String unit,
+            BigDecimal safetyStock,
+            boolean lotManaged,
+            boolean mesManaged) {
+        Item item = new Item();
+        item.code = code;
+        item.name = name;
+        item.itemType = itemType;
+        item.unit = unit;
+        item.safetyStock = safetyStock;
+        item.lotManaged = lotManaged;
+        item.mesManaged = mesManaged;
+        item.active = true;
+        return item;
+    }
+
+    public void change(
+            String name,
+            ItemType itemType,
+            String unit,
+            BigDecimal safetyStock,
+            boolean lotManaged,
+            boolean mesManaged) {
+        this.name = name;
+        this.itemType = itemType;
+        this.unit = unit;
+        this.safetyStock = safetyStock;
+        this.lotManaged = lotManaged;
+        this.mesManaged = mesManaged;
+    }
+
     public void changeName(String name) {
         this.name = name;
+    }
+
+    public void deactivate() {
+        this.active = false;
     }
 }

@@ -1,0 +1,42 @@
+-- FACTORY.md: A등급 85% 이상, 양품(A+B+C) 97%. B/C/NG 분할은 그 목표에 맞춘 가정.
+DELETE FROM location_mapping;
+DELETE FROM grade_yield_standard;
+DELETE FROM storage_location;
+DELETE FROM partner;
+
+INSERT INTO storage_location (code, name, location_type, grade, active, created_at, updated_at) VALUES
+('EXT',  '외부',       'EXTERNAL', NULL, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('1100', '화성 투입대기', 'INPUT',    NULL, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('1200', '화성 재공',    'WIP',      NULL, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('3100', '완제품 A',    'FG',       'A',  TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('3200', '완제품 B',    'FG',       'B',  TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('3300', '완제품 C',    'FG',       'C',  TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('9000', '폐기',       'SCRAP',    'NG', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+INSERT INTO location_mapping (system_code, external_code, storage_location_id, is_external, created_at, updated_at)
+SELECT 'MES', 'OUTSIDE', id, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM storage_location WHERE code = 'EXT'
+UNION ALL
+SELECT 'MES', 'F1-IN', id, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM storage_location WHERE code = '1100'
+UNION ALL
+SELECT 'MES', 'F1-WIP', id, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM storage_location WHERE code = '1200'
+UNION ALL
+SELECT 'MES', 'FG-A', id, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM storage_location WHERE code = '3100'
+UNION ALL
+SELECT 'MES', 'FG-B', id, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM storage_location WHERE code = '3200'
+UNION ALL
+SELECT 'MES', 'FG-C', id, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM storage_location WHERE code = '3300'
+UNION ALL
+SELECT 'MES', 'SCRAP', id, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM storage_location WHERE code = '9000';
+
+INSERT INTO grade_yield_standard (item_id, grade, ratio, effective_from, created_at, updated_at)
+SELECT id, 'A',  0.8500, DATE '2026-01-01', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM item WHERE code = 'CELL-P55'
+UNION ALL
+SELECT id, 'B',  0.0800, DATE '2026-01-01', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM item WHERE code = 'CELL-P55'
+UNION ALL
+SELECT id, 'C',  0.0400, DATE '2026-01-01', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM item WHERE code = 'CELL-P55'
+UNION ALL
+SELECT id, 'NG', 0.0300, DATE '2026-01-01', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM item WHERE code = 'CELL-P55';
+
+INSERT INTO partner (code, name, partner_type, active, created_at, updated_at) VALUES
+('CUST-MOD1', '모듈 공장', 'CUSTOMER', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('SUP-ASM1',  '조립동',    'SUPPLIER', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

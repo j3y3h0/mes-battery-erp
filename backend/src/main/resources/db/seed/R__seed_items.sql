@@ -1,23 +1,6 @@
--- 로컬/개발용 더미 데이터 (Repeatable 마이그레이션: 내용이 바뀌면 다시 실행된다)
+-- 로컬/개발용 품목. 화성 공장 중심: CELL-P55.
+DELETE FROM grade_yield_standard;
 DELETE FROM item;
 
-INSERT INTO item (code, name, item_type, unit, safety_stock, lot_managed, active, created_at, updated_at) VALUES
--- 원자재
-('RM-CAT-001', '양극재 NCM811',          'RAW_MATERIAL', 'KG',   500, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('RM-ANO-001', '음극재 인조흑연',         'RAW_MATERIAL', 'KG',   400, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('RM-CON-001', '도전재 카본블랙',         'RAW_MATERIAL', 'KG',    50, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('RM-BIN-001', '바인더 PVDF',             'RAW_MATERIAL', 'KG',    50, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('RM-ALF-001', '알루미늄박 12um',         'RAW_MATERIAL', 'M',   2000, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('RM-CUF-001', '동박 8um',                'RAW_MATERIAL', 'M',   2000, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('RM-SEP-001', '분리막 PE 16um',          'RAW_MATERIAL', 'M',   3000, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('RM-ELY-001', '전해액 LiPF6',            'RAW_MATERIAL', 'L',    200, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('RM-POU-001', '파우치 필름',             'RAW_MATERIAL', 'EA',  1000, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('RM-TAB-001', '탭 리드',                 'RAW_MATERIAL', 'EA',  2000, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
--- 반제품
-('SF-CEL-001', '양극 전극 롤',            'SEMI_FINISHED', 'ROLL',  10, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('SF-AEL-001', '음극 전극 롤',            'SEMI_FINISHED', 'ROLL',  10, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('SF-STK-001', '전극 적층체',             'SEMI_FINISHED', 'EA',   100, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
--- 완제품
-('FG-CEL-001', '파우치형 셀 60Ah',        'FINISHED_GOOD', 'EA',   200, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('FG-MOD-001', '배터리 모듈 12S',         'FINISHED_GOOD', 'EA',    20, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('FG-PCK-001', '배터리 팩 96S',           'FINISHED_GOOD', 'EA',     5, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+INSERT INTO item (code, name, item_type, unit, safety_stock, lot_managed, mes_managed, active, created_at, updated_at) VALUES
+('CELL-P55', '파우치형 NCM 셀 55Ah', 'FINISHED_GOOD', 'EA', 0, FALSE, TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

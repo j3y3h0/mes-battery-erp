@@ -2,7 +2,9 @@ import type { ColDef } from 'ag-grid-community'
 import { useMemo, useState } from 'react'
 import { useItems } from '../../api/items'
 import type { Item, ItemType } from '../../api/types'
+import { loadSession } from '../../api/session'
 import { DataGrid } from '../../components/grid/DataGrid'
+import { ItemForm } from './ItemForm'
 
 const itemTypeLabels: Record<ItemType, string> = {
   RAW_MATERIAL: '원자재',
@@ -29,6 +31,7 @@ export function ItemListPage() {
       { field: 'unit', headerName: '단위', width: 90 },
       { field: 'safetyStock', headerName: '안전재고', type: 'number', width: 130 },
       { field: 'lotManaged', headerName: 'LOT 관리', type: 'yn', width: 110 },
+      { field: 'mesManaged', headerName: 'MES', type: 'yn', width: 90 },
       { field: 'active', headerName: '사용', type: 'yn' },
     ],
     [],
@@ -37,6 +40,7 @@ export function ItemListPage() {
   return (
     <section>
       <h2>품목 관리</h2>
+      {loadSession()?.role === 'ADMIN' && <ItemForm />}
       <div className="toolbar">
         <select
           value={itemType ?? ''}

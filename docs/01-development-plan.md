@@ -49,7 +49,7 @@
 | Mock | MSW 3 | `npm run dev:mock` |
 | Lint | oxlint | |
 | 그리드 | AG Grid Community 37 | 공통 `DataGrid` 컴포넌트 (한국어 locale, ERP용 촘촘한 테마, 컬럼 타입 `number`/`code`/`yn`) |
-| (예정) 폼 | React Hook Form + Zod | 단계 3에서 도입 |
+| 폼 | React Hook Form + Zod | 품목 등록 ✅ |
 | API 타입 | openapi-typescript | `npm run gen:api` → `src/api/schema.d.ts` ✅ |
 
 #### AG Grid 사용 원칙
@@ -156,7 +156,7 @@ backend/src/main/resources/db
 ```
 
 ### 5-1. 기준정보
-- 품목: `CELL-P55` (단위 EA, `mes_managed`), 등급별 예상 비율(A 85% 등 MES FACTORY 가정값) ✅ 품목 조회 API 구현됨 (seed는 단계 3에서 교체)
+- 품목: `CELL-P55` (단위 EA, `mes_managed`), 등급별 예상 비율(A 85% 등 MES FACTORY 가정값) ✅
 - 저장위치: `1100` 투입대기, `1200` 재공, `3100/3200/3300` 등급 A/B/C, `9000` 폐기
 - MES 위치 매핑: `OUTSIDE→EXT`, `F1-IN→1100`, `F1-WIP→1200`, `FG-A/B/C→3100/3200/3300`, `SCRAP→9000`
 - 거래처: 고객(모듈 공장), 공급처(조립동 — 입고 출처 표시용)
@@ -252,9 +252,9 @@ frontend/src
 | 테이블 | 설명 |
 |---|---|
 | `item` ✅ | 품목 (+ `mes_managed`) |
-| `grade_yield_standard` | 품목별 예상 등급 비율 (A/B/C/NG, 적용 시작일) |
-| `partner` | 거래처 (고객 = 모듈 공장) |
-| `storage_location`, `location_mapping` | ERP 저장위치, MES 위치 코드 매핑 |
+| `grade_yield_standard` ✅ | 품목별 예상 등급 비율 (A/B/C/NG, 적용 시작일) |
+| `partner` ✅ | 거래처 (고객 = 모듈 공장) |
+| `storage_location`, `location_mapping` ✅ | ERP 저장위치, MES 위치 코드 매핑 |
 | `stock` | 현재고 (품목 × 저장위치), `version` 컬럼 |
 | `stock_transaction` | 재고 원장 (부호 있는 수량, 출처: MES 메시지 / 수기 조정) |
 | `sales_order`, `sales_order_line` | 수주 (라인 = 품목 × 등급 × 수량) |
@@ -265,7 +265,7 @@ frontend/src
 | `production_report`, `production_report_history` | MES 실적 최신 스냅샷, 이력 |
 | `processed_message` | 멱등 판정 (반영/중복/STALE만, 거절 제외) |
 | `integration_log` | MES 수신 전체 기록 (모니터 화면) |
-| `document_sequence` | 문서번호 채번 (수주, 출하지시, 생산오더) |
+| `document_sequence` ✅ | 문서번호 채번 (수주, 출하지시, 생산오더) |
 | `approval(_line)` | 결재 |
 | `closing_period`, `stock_snapshot` | 마감 기간, 재고 스냅샷 |
 
@@ -292,7 +292,7 @@ frontend/src
 | 0 | 0 | 초기 셋팅 ✅ |
 | 1 | 1 | 개발 규약, 공통 모듈 보강, API 타입 자동 생성 ✅ |
 | 2 | 2 | 인증/권한, 감사 로그, 공통 레이아웃 ✅ |
-| 3 | 3 | 기준정보 (품목 `CELL-P55`, 등급 비율, 저장위치, MES 위치 매핑, 거래처) |
+| 3 | 3 | 기준정보 (품목 `CELL-P55`, 등급 비율, 저장위치, MES 위치 매핑, 거래처) ✅ |
 | 4 | 4 | 재고 (저장위치 재고, 원장, 수기 조정, 동시성) |
 | 5 | 5 | 영업 (수주 등급별, 출하지시, 등급 가용재고 할당) |
 | 6 | 6 | 생산계획 (등급 수율), 생산오더 (`change_seq`) |

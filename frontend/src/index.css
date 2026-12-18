@@ -190,3 +190,17 @@ body {
 .pager {
   margin-top: 12px;
 }
+
+.item-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.item-form input,
+.item-form select,
+.item-form button {
+  padding: 6px 10px;
+}

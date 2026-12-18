@@ -51,9 +51,11 @@ class ErpApplicationTests {
         mockMvc.perform(authed(get("/api/items")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.content.length()").value(16))
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].code").value("CELL-P55"))
+                .andExpect(jsonPath("$.data.content[0].mesManaged").value(true))
                 .andExpect(jsonPath("$.data.page").value(0))
-                .andExpect(jsonPath("$.data.totalElements").value(16))
+                .andExpect(jsonPath("$.data.totalElements").value(1))
                 .andExpect(jsonPath("$.data.totalPages").value(1))
                 .andExpect(header().exists("X-Request-Id"));
     }
@@ -71,7 +73,7 @@ class ErpApplicationTests {
         mockMvc.perform(authed(get("/api/items").param("sort", "code,desc").param("size", "1")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.size").value(1))
-                .andExpect(jsonPath("$.data.content[0].code").value("SF-STK-001"));
+                .andExpect(jsonPath("$.data.content[0].code").value("CELL-P55"));
     }
 
     @Test
@@ -87,8 +89,8 @@ class ErpApplicationTests {
     void filterByItemType() throws Exception {
         mockMvc.perform(authed(get("/api/items").param("itemType", "FINISHED_GOOD")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.content.length()").value(3))
-                .andExpect(jsonPath("$.data.totalElements").value(3));
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.totalElements").value(1));
     }
 
     @Test
@@ -132,8 +134,8 @@ class ErpApplicationTests {
         SecurityContextHolder.getContext()
                 .setAuthentication(new UsernamePasswordAuthenticationToken(
                         "admin", null, java.util.List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
-        var item = itemRepository.findByCode("RM-CAT-001").orElseThrow();
-        item.changeName("양극재 NCM811 변경");
+        var item = itemRepository.findByCode("CELL-P55").orElseThrow();
+        item.changeName("파우치형 NCM 셀 55Ah 변경");
         itemRepository.saveAndFlush(item);
         SecurityContextHolder.clearContext();
 
@@ -142,8 +144,8 @@ class ErpApplicationTests {
                 .andExpect(jsonPath("$.data.totalElements").value(org.hamcrest.Matchers.greaterThan(0)))
                 .andExpect(jsonPath("$.data.content[0].entityName").value("Item"))
                 .andExpect(jsonPath("$.data.content[0].changedBy").value("admin"));
-        assertThat(itemRepository.findByCode("RM-CAT-001").orElseThrow().getName())
-                .isEqualTo("양극재 NCM811 변경");
+        assertThat(itemRepository.findByCode("CELL-P55").orElseThrow().getName())
+                .isEqualTo("파우치형 NCM 셀 55Ah 변경");
     }
 
     private MockHttpServletRequestBuilder authed(MockHttpServletRequestBuilder request) {
