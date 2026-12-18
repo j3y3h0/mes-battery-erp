@@ -1,19 +1,19 @@
-// 백엔드 공통 응답 형식 (com.batteryerp.erp.common.api.ApiResponse)
+import type { components } from './schema'
+
+type ItemSchema = components['schemas']['ItemResponse']
+type ItemPageSchema = components['schemas']['PageResponseItemResponse']
+
+export type ItemType = NonNullable<ItemSchema['itemType']>
+
+/** OpenAPI `ItemResponse`. 응답 필드는 항상 채워져 온다. */
+export type Item = Required<ItemSchema>
+
+export type ItemPage = Omit<Required<ItemPageSchema>, 'content'> & {
+  content: Item[]
+}
+
 export interface ApiResponse<T> {
   success: boolean
   data: T | null
-  error: { code: string; message: string } | null
-}
-
-export type ItemType = 'RAW_MATERIAL' | 'SEMI_FINISHED' | 'FINISHED_GOOD'
-
-export interface Item {
-  id: number
-  code: string
-  name: string
-  itemType: ItemType
-  unit: string
-  safetyStock: number
-  lotManaged: boolean
-  active: boolean
+  error: components['schemas']['ErrorBody'] | null
 }

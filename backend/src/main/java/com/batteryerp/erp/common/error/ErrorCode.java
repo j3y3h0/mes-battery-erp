@@ -2,8 +2,26 @@ package com.batteryerp.erp.common.error;
 
 import org.springframework.http.HttpStatus;
 
+/**
+ * 오류 코드. 앞글자가 도메인이다.
+ *
+ * <ul>
+ *   <li>C 공통
+ *   <li>I 품목
+ *   <li>S 재고
+ *   <li>P 거래처
+ *   <li>L 저장위치
+ *   <li>O 수주
+ *   <li>H 출하
+ *   <li>R 생산
+ *   <li>G MES 연동
+ *   <li>A 인증
+ *   <li>B 마감
+ * </ul>
+ *
+ * 번호는 도메인 안에서 001부터. 900번은 충돌, 999번은 예기치 않은 오류로 비워 둔다.
+ */
 public enum ErrorCode {
-
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "C001", "입력값이 올바르지 않습니다."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "C002", "대상을 찾을 수 없습니다."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C999", "서버 오류가 발생했습니다."),

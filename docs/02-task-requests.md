@@ -37,21 +37,21 @@
 
 ---
 
-## 단계 1. 개발 규약 · 공통 모듈 보강
+## 단계 1. 개발 규약 · 공통 모듈 보강 ✅ 완료
 
 **목표**: 이후 단계에서 반복될 코드를 먼저 정리한다.
 
 **작업**
-- [ ] 페이징 응답 `PageResponse<T>` (content, page, size, totalElements, totalPages) + 정렬 파라미터 규약
-- [ ] `ErrorCode` 도메인별 분리 기준 정리 (공통 `C`, 품목 `I`, 재고 `S` ...)
-- [ ] 요청 로깅 필터 (요청 ID `X-Request-Id` → MDC)
-- [ ] `BaseEntity` 확장: `createdBy`, `updatedBy` (단계 2 인증 전까지는 `system`으로 채움, `AuditorAware`)
-- [ ] 프론트: `openapi-typescript`로 `/v3/api-docs` → `src/api/schema.d.ts` 생성 스크립트 (`npm run gen:api`)
-- [ ] 프론트: 공통 에러 토스트, 로딩 처리
-- [ ] 프론트: 라우트 lazy loading (AG Grid 포함 번들 분할)
-- [ ] 프론트: `DataGrid` 확장 - CSV 내보내기 버튼, 편집 가능 그리드(문서 라인 입력용) 패턴, Infinite Row Model 래퍼
-- [ ] Spotless(Java) 또는 Checkstyle 중 하나 도입, CI에 포함
-- [ ] `docs/conventions.md` 작성 (패키지 규칙, 네이밍, API URL 규칙, 커밋 규칙)
+- [x] 페이징 응답 `PageResponse<T>` (content, page, size, totalElements, totalPages) + 정렬 파라미터 규약
+- [x] `ErrorCode` 도메인별 분리 기준 정리 (공통 `C`, 품목 `I`, 재고 `S` ...)
+- [x] 요청 로깅 필터 (요청 ID `X-Request-Id` → MDC)
+- [x] `BaseEntity` 확장: `createdBy`, `updatedBy` (단계 2 인증 전까지는 `system`으로 채움, `AuditorAware`)
+- [x] 프론트: `openapi-typescript`로 `/v3/api-docs` → `src/api/schema.d.ts` 생성 스크립트 (`npm run gen:api`)
+- [x] 프론트: 공통 에러 토스트, 로딩 처리
+- [x] 프론트: 라우트 lazy loading (AG Grid 포함 번들 분할)
+- [x] 프론트: `DataGrid` 확장 - CSV 내보내기 버튼, 편집 가능 그리드(문서 라인 입력용) 패턴, Infinite Row Model 래퍼
+- [x] Spotless(Java) 또는 Checkstyle 중 하나 도입, CI에 포함
+- [x] `docs/conventions.md` 작성 (패키지 규칙, 네이밍, API URL 규칙, 커밋 규칙)
 
 **완료 기준**
 - 품목 목록 API가 `PageResponse`로 응답, 프론트가 생성된 타입으로 호출

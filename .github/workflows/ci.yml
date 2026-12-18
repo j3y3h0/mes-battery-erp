@@ -19,6 +19,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       # GitHub 러너에는 Docker가 있으므로 Testcontainers(PostgreSQL) 테스트까지 실행된다.
+      # build → check → spotlessCheck
       - run: ./gradlew build --no-daemon
 
   frontend:

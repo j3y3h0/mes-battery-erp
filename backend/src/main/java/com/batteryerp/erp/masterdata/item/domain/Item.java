@@ -1,6 +1,6 @@
 package com.batteryerp.erp.masterdata.item.domain;
 
-import com.batteryerp.erp.common.jpa.BaseTimeEntity;
+import com.batteryerp.erp.common.jpa.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -20,7 +20,7 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "item")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Item extends BaseTimeEntity {
+public class Item extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

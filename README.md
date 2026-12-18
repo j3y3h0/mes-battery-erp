@@ -54,6 +54,7 @@ cd frontend
 npm install
 npm run dev        # 백엔드(8080)에 연결
 npm run dev:mock   # 백엔드 없이 MSW 더미 데이터로 실행
+npm run gen:api    # 백엔드가 떠 있을 때 OpenAPI로 src/api/schema.d.ts 생성
 ```
 
 http://localhost:5173

@@ -1,7 +1,8 @@
 import { useItems } from '../../api/items'
 
 export function DashboardPage() {
-  const { data: items = [], isLoading } = useItems()
+  const { data, isLoading } = useItems(undefined, 0, 200)
+  const items = data?.content ?? []
 
   const count = (type: string) => items.filter((item) => item.itemType === type).length
 

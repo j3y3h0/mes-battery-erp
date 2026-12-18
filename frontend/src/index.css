@@ -85,10 +85,14 @@ body {
 }
 
 .toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
   margin-bottom: 12px;
 }
 
-.toolbar select {
+.toolbar select,
+.toolbar button {
   padding: 6px 10px;
 }
 
@@ -98,4 +102,42 @@ body {
 
 .error {
   color: #dc2626;
+}
+
+.loading-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #2563eb;
+  z-index: 20;
+}
+
+.toast-stack {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 30;
+}
+
+.toast {
+  min-width: 240px;
+  max-width: 420px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+.toast-error {
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.pager {
+  margin-top: 12px;
 }

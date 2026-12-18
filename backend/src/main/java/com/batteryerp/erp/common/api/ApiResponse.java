@@ -13,6 +13,5 @@ public record ApiResponse<T>(boolean success, T data, ErrorBody error) {
         return new ApiResponse<>(false, null, new ErrorBody(code, message));
     }
 
-    public record ErrorBody(String code, String message) {
-    }
+    public record ErrorBody(String code, String message) {}
 }

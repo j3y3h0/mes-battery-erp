@@ -50,7 +50,7 @@
 | Lint | oxlint | |
 | 그리드 | AG Grid Community 37 | 공통 `DataGrid` 컴포넌트 (한국어 locale, ERP용 촘촘한 테마, 컬럼 타입 `number`/`code`/`yn`) |
 | (예정) 폼 | React Hook Form + Zod | 단계 3에서 도입 |
-| (예정) API 타입 | openapi-typescript | 백엔드 OpenAPI → TS 타입 자동 생성 |
+| API 타입 | openapi-typescript | `npm run gen:api` → `src/api/schema.d.ts` ✅ |
 
 #### AG Grid 사용 원칙
 - 화면에서 `AgGridReact`를 직접 쓰지 않고 `components/grid/DataGrid`만 사용
@@ -290,7 +290,7 @@ frontend/src
 | 단계 | 주차 | 작업 |
 |---|---|---|
 | 0 | 0 | 초기 셋팅 ✅ |
-| 1 | 1 | 개발 규약, 공통 모듈 보강, API 타입 자동 생성 |
+| 1 | 1 | 개발 규약, 공통 모듈 보강, API 타입 자동 생성 ✅ |
 | 2 | 2 | 인증/권한, 감사 로그, 공통 레이아웃 |
 | 3 | 3 | 기준정보 (품목 `CELL-P55`, 등급 비율, 저장위치, MES 위치 매핑, 거래처) |
 | 4 | 4 | 재고 (저장위치 재고, 원장, 수기 조정, 동시성) |

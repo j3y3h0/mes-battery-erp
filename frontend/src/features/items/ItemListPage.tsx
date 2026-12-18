@@ -12,7 +12,9 @@ const itemTypeLabels: Record<ItemType, string> = {
 
 export function ItemListPage() {
   const [itemType, setItemType] = useState<ItemType | undefined>()
-  const { data: items, isLoading, error } = useItems(itemType)
+  const [page, setPage] = useState(0)
+  const { data, isLoading, error } = useItems(itemType, page)
+  const items = data?.content
 
   const columnDefs = useMemo<ColDef<Item>[]>(
     () => [
@@ -38,7 +40,10 @@ export function ItemListPage() {
       <div className="toolbar">
         <select
           value={itemType ?? ''}
-          onChange={(e) => setItemType((e.target.value || undefined) as ItemType | undefined)}
+          onChange={(e) => {
+            setItemType((e.target.value || undefined) as ItemType | undefined)
+            setPage(0)
+          }}
         >
           <option value="">전체</option>
           {Object.entries(itemTypeLabels).map(([value, label]) => (
@@ -50,7 +55,28 @@ export function ItemListPage() {
       </div>
 
       {error && <p className="error">{error.message}</p>}
-      <DataGrid<Item> rowData={items} columnDefs={columnDefs} loading={isLoading} />
+      <DataGrid<Item>
+        rowData={items}
+        columnDefs={columnDefs}
+        loading={isLoading}
+        csvFileName="items.csv"
+        pagination={false}
+      />
+      <div className="toolbar pager">
+        <button type="button" onClick={() => setPage((current) => Math.max(0, current - 1))} disabled={page === 0}>
+          이전
+        </button>
+        <span>
+          {page + 1} / {Math.max(data?.totalPages ?? 1, 1)} ({data?.totalElements ?? 0}건)
+        </span>
+        <button
+          type="button"
+          onClick={() => setPage((current) => current + 1)}
+          disabled={data == null || page + 1 >= data.totalPages}
+        >
+          다음
+        </button>
+      </div>
     </section>
   )
 }

@@ -12,8 +12,7 @@ public record ItemResponse(
         String unit,
         BigDecimal safetyStock,
         boolean lotManaged,
-        boolean active
-) {
+        boolean active) {
     public static ItemResponse from(Item item) {
         return new ItemResponse(
                 item.getId(),
@@ -23,7 +22,6 @@ public record ItemResponse(
                 item.getUnit(),
                 item.getSafetyStock(),
                 item.isLotManaged(),
-                item.isActive()
-        );
+                item.isActive());
     }
 }

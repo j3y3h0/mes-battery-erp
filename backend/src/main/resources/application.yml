@@ -7,6 +7,12 @@ spring:
   profiles:
     # 프로파일을 지정하지 않으면 local(H2 + 더미 데이터)로 실행된다.
     default: local
+  data:
+    web:
+      pageable:
+        default-page-size: 50
+        max-page-size: 200
+        one-indexed-parameters: false
   jpa:
     open-in-view: false
     hibernate:
@@ -27,6 +33,10 @@ management:
     web:
       exposure:
         include: health,info
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{requestId}] %logger{36} - %msg%n"
 
 springdoc:
   swagger-ui:
