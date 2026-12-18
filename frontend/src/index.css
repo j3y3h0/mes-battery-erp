@@ -191,6 +191,19 @@ body {
   margin-top: 12px;
 }
 
+.doc-list {
+  list-style: none;
+  padding: 0;
+}
+
+.doc-list li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
 .item-form {
   display: flex;
   flex-wrap: wrap;

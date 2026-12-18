@@ -136,12 +136,12 @@
 **목표**: 등급별 수요와 출하지시.
 
 **작업**
-- [ ] 수주: 고객, 납기, 라인 = 품목 × 등급(A/B/C) × 수량. 상태 `DRAFT → CONFIRMED → PARTIALLY_SHIPPED → SHIPPED / CLOSED`
-- [ ] 출하지시: 수주 라인에서 생성, `DRAFT → RELEASED → PARTIALLY_SHIPPED → SHIPPED / CLOSED`
-- [ ] 릴리스 시 등급 가용재고 할당 (부족 시 거절), 동시 릴리스 할당 초과 0건 테스트
-- [ ] 릴리스/잔량 마감 시 `change_seq` (카운터 `shipment-order-change`, 행 잠금)
-- [ ] 결재: 수주 확정 (선택)
-- [ ] 프론트: 수주 목록/등록, 출하지시 목록/릴리스/잔량 마감, 등급별 가용재고 표시
+- [x] 수주: 고객, 납기, 라인 = 품목 × 등급(A/B/C) × 수량. 상태 `DRAFT → CONFIRMED → PARTIALLY_SHIPPED → SHIPPED / CLOSED`
+- [x] 출하지시: 수주 라인에서 생성, `DRAFT → RELEASED → PARTIALLY_SHIPPED → SHIPPED / CLOSED`
+- [x] 릴리스 시 등급 가용재고 할당 (부족 시 거절), 동시 릴리스 할당 초과 0건 테스트
+- [x] 릴리스/잔량 마감 시 `change_seq` (카운터 `shipment-order-change`, 행 잠금)
+- [x] 결재: 수주 확정 (선택)
+- [x] 프론트: 수주 목록/등록, 출하지시 목록/릴리스/잔량 마감, 등급별 가용재고 표시
 
 **완료 기준**
 - 할당/잔량 마감 후 가용재고 정합성 테스트

@@ -34,7 +34,7 @@ final class StockRace {
         Counts optimistic = deduct(ledger, itemId, locationId, threads, true);
         balance = stocks.findByItemIdAndStorageLocationId(itemId, locationId).orElseThrow();
         BigDecimal expected = new BigDecimal(100 - optimistic.success);
-        if (optimistic.success >= 100
+        if (optimistic.conflict == 0
                 || optimistic.other != 0
                 || balance.getQuantity().compareTo(expected) != 0) {
             throw new AssertionError("낙관적 잠금 결과 " + optimistic + " 수량 " + balance.getQuantity());

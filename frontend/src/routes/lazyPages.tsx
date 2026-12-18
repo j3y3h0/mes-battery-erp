@@ -20,6 +20,12 @@ const StockPage = lazy(() => import('../features/inventory/StockPage').then((mod
 const StockLedgerPage = lazy(() =>
   import('../features/inventory/StockLedgerPage').then((module) => ({ default: module.StockLedgerPage })),
 )
+const SalesOrderPage = lazy(() =>
+  import('../features/sales/SalesOrderPage').then((module) => ({ default: module.SalesOrderPage })),
+)
+const ShipmentOrderPage = lazy(() =>
+  import('../features/sales/ShipmentOrderPage').then((module) => ({ default: module.ShipmentOrderPage })),
+)
 
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<p>불러오는 중...</p>}>{children}</Suspense>
@@ -93,6 +99,22 @@ export function StockLedgerRoute() {
   return (
     <LazyPage>
       <StockLedgerPage />
+    </LazyPage>
+  )
+}
+
+export function SalesOrderRoute() {
+  return (
+    <LazyPage>
+      <SalesOrderPage />
+    </LazyPage>
+  )
+}
+
+export function ShipmentOrderRoute() {
+  return (
+    <LazyPage>
+      <ShipmentOrderPage />
     </LazyPage>
   )
 }

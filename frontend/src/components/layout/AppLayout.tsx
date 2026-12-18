@@ -10,6 +10,8 @@ const menus: { to: string; label: string; roles: AppRole[] }[] = [
   { to: '/partners', label: '거래처', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
   { to: '/stocks', label: '현재고', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
   { to: '/stock-transactions', label: '재고 원장', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
+  { to: '/sales-orders', label: '수주', roles: ['ADMIN', 'SALES'] },
+  { to: '/shipment-orders', label: '출하지시', roles: ['ADMIN', 'SALES'] },
   { to: '/audit-logs', label: '감사 로그', roles: ['ADMIN'] },
 ]
 

@@ -9,4 +9,6 @@ public interface StorageLocationRepository extends JpaRepository<StorageLocation
     List<StorageLocation> findAllByOrderByCodeAsc();
 
     Optional<StorageLocation> findByCode(String code);
+
+    Optional<StorageLocation> findByLocationTypeAndGrade(LocationType locationType, String grade);
 }

@@ -68,4 +68,15 @@ public class Stock extends BaseEntity {
     public BigDecimal available() {
         return quantity.subtract(allocatedQuantity);
     }
+
+    public void allocate(BigDecimal amount) {
+        if (available().compareTo(amount) < 0) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_AVAILABLE);
+        }
+        allocatedQuantity = allocatedQuantity.add(amount);
+    }
+
+    public void releaseAllocation(BigDecimal amount) {
+        allocatedQuantity = allocatedQuantity.subtract(amount);
+    }
 }

@@ -38,6 +38,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shipment-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shipmentOrders"];
+        put?: never;
+        post: operations["createShipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shipment-orders/{shipmentNo}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shipment-orders/{shipmentNo}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["salesOrders"];
+        put?: never;
+        post: operations["createSalesOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-orders/{orderNo}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items": {
         parameters: {
             query?: never;
@@ -282,6 +362,62 @@ export interface components {
             data?: unknown;
             error?: components["schemas"]["ErrorBody"];
         };
+        ShipmentOrderRequest: {
+            /** Format: int64 */
+            salesOrderLineId: number;
+            quantity: number;
+            /** Format: date */
+            shipDate: string;
+        };
+        ApiResponseShipmentOrderResponse: {
+            success?: boolean;
+            data?: components["schemas"]["ShipmentOrderResponse"];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        ShipmentOrderResponse: {
+            /** Format: int64 */
+            id?: number;
+            shipmentNo?: string;
+            /** Format: int64 */
+            salesOrderLineId?: number;
+            itemCode?: string;
+            grade?: string;
+            quantity?: number;
+            shippedQuantity?: number;
+            partnerCode?: string;
+            /** Format: date */
+            shipDate?: string;
+            status?: string;
+            /** Format: int64 */
+            changeSeq?: number;
+        };
+        Line: {
+            itemCode: string;
+            grade: string;
+            quantity: number;
+        };
+        SalesOrderRequest: {
+            partnerCode: string;
+            /** Format: date */
+            dueDate: string;
+            lines: components["schemas"]["Line"][];
+        };
+        ApiResponseSalesOrderResponse: {
+            success?: boolean;
+            data?: components["schemas"]["SalesOrderResponse"];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        SalesOrderResponse: {
+            /** Format: int64 */
+            id?: number;
+            orderNo?: string;
+            partnerCode?: string;
+            partnerName?: string;
+            /** Format: date */
+            dueDate?: string;
+            status?: string;
+            lines?: components["schemas"]["Line"][];
+        };
         RefreshRequest: {
             refreshToken: string;
         };
@@ -386,6 +522,38 @@ export interface components {
             reason?: string;
             /** Format: date */
             bizDate?: string;
+        };
+        ApiResponsePageResponseShipmentOrderResponse: {
+            success?: boolean;
+            data?: components["schemas"]["PageResponseShipmentOrderResponse"];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        PageResponseShipmentOrderResponse: {
+            content?: components["schemas"]["ShipmentOrderResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        ApiResponsePageResponseSalesOrderResponse: {
+            success?: boolean;
+            data?: components["schemas"]["PageResponseSalesOrderResponse"];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        PageResponseSalesOrderResponse: {
+            content?: components["schemas"]["SalesOrderResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
         };
         ApiResponseListPartnerResponse: {
             success?: boolean;
@@ -541,6 +709,164 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    shipmentOrders: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseShipmentOrderResponse"];
+                };
+            };
+        };
+    };
+    createShipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipmentOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseShipmentOrderResponse"];
+                };
+            };
+        };
+    };
+    release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipmentNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseShipmentOrderResponse"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipmentNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseShipmentOrderResponse"];
+                };
+            };
+        };
+    };
+    salesOrders: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseSalesOrderResponse"];
+                };
+            };
+        };
+    };
+    createSalesOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSalesOrderResponse"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSalesOrderResponse"];
                 };
             };
         };

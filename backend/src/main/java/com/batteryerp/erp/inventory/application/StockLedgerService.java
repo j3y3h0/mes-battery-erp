@@ -67,6 +67,20 @@ public class StockLedgerService {
         throw last == null ? new IllegalStateException("재고 반영에 실패했습니다.") : last;
     }
 
+    public void allocate(long itemId, long locationId, java.math.BigDecimal quantity) {
+        Stock stock = stockRepository
+                .findForUpdate(itemId, locationId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INSUFFICIENT_AVAILABLE));
+        stock.allocate(quantity);
+    }
+
+    public void releaseAllocation(long itemId, long locationId, java.math.BigDecimal quantity) {
+        Stock stock = stockRepository
+                .findForUpdate(itemId, locationId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "재고 행이 없습니다."));
+        stock.releaseAllocation(quantity);
+    }
+
     /** 버전만 보고 반영한다. 충돌하면 재시도하지 않는다. 잠금 방식 비교용이다. */
     @Transactional
     public void postOptimistic(StockMovement movement) {

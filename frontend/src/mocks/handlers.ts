@@ -187,6 +187,68 @@ export const handlers = [
     return HttpResponse.json({ success: true, data: null, error: null })
   }),
 
+  http.get('/api/sales-orders', () =>
+    HttpResponse.json({
+      success: true,
+      data: { content: [], page: 0, size: 50, totalElements: 0, totalPages: 0 },
+      error: null,
+    }),
+  ),
+
+  http.post('/api/sales-orders', () =>
+    HttpResponse.json({
+      success: true,
+      data: {
+        orderNo: 'SO2612200001',
+        partnerCode: 'CUST-MOD1',
+        dueDate: '2026-12-20',
+        status: 'DRAFT',
+        lines: [{ id: 1, lineNo: 1, itemCode: 'CELL-P55', grade: 'A', quantity: 1 }],
+      },
+      error: null,
+    }),
+  ),
+
+  http.post('/api/sales-orders/:orderNo/confirm', ({ params }) =>
+    HttpResponse.json({
+      success: true,
+      data: { orderNo: params.orderNo, status: 'CONFIRMED', lines: [] },
+      error: null,
+    }),
+  ),
+
+  http.get('/api/shipment-orders', () =>
+    HttpResponse.json({
+      success: true,
+      data: { content: [], page: 0, size: 50, totalElements: 0, totalPages: 0 },
+      error: null,
+    }),
+  ),
+
+  http.post('/api/shipment-orders', () =>
+    HttpResponse.json({
+      success: true,
+      data: { shipmentNo: 'SHP2612200001', status: 'DRAFT', changeSeq: null },
+      error: null,
+    }),
+  ),
+
+  http.post('/api/shipment-orders/:shipmentNo/release', ({ params }) =>
+    HttpResponse.json({
+      success: true,
+      data: { shipmentNo: params.shipmentNo, status: 'RELEASED', changeSeq: 1 },
+      error: null,
+    }),
+  ),
+
+  http.post('/api/shipment-orders/:shipmentNo/close', ({ params }) =>
+    HttpResponse.json({
+      success: true,
+      data: { shipmentNo: params.shipmentNo, status: 'CLOSED', changeSeq: 2 },
+      error: null,
+    }),
+  ),
+
   http.get('/api/items/:code', ({ params }) => {
     const item = items.find((i) => i.code === params.code)
     if (!item) {

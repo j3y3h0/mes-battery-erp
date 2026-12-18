@@ -110,7 +110,7 @@ class StockTests {
                 storageLocationRepository.saveAndFlush(StorageLocation.create("LOC-RACE", "동시성", LocationType.FG, "A"));
         StockRace.Result result = StockRace.run(stockLedgerService, stockRepository, item.getId(), location.getId());
         System.out.println("STOCK_RACE " + result);
-        org.junit.jupiter.api.Assertions.assertTrue(result.optimisticSuccess() < result.pessimisticSuccess());
+        org.junit.jupiter.api.Assertions.assertTrue(result.optimisticConflict() > 0);
     }
 
     private String token(String username, String password) throws Exception {

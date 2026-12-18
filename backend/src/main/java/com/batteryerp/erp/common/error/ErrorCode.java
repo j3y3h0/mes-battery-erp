@@ -32,6 +32,15 @@ public enum ErrorCode {
     NEGATIVE_STOCK(HttpStatus.UNPROCESSABLE_CONTENT, "S001", "재고가 부족합니다."),
     LOCATION_NOT_FOUND(HttpStatus.NOT_FOUND, "L001", "저장위치를 찾을 수 없습니다."),
 
+    SALES_ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "O001", "수주를 찾을 수 없습니다."),
+    INVALID_SALES_TRANSITION(HttpStatus.CONFLICT, "O002", "수주 상태를 바꿀 수 없습니다."),
+    SALES_QUANTITY_EXCEEDED(HttpStatus.UNPROCESSABLE_CONTENT, "O003", "수주 잔량을 넘습니다."),
+    NOT_A_CUSTOMER(HttpStatus.UNPROCESSABLE_CONTENT, "P001", "고객 거래처가 아닙니다."),
+
+    INSUFFICIENT_AVAILABLE(HttpStatus.UNPROCESSABLE_CONTENT, "H001", "등급 가용재고가 부족합니다."),
+    SHIPMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "H002", "출하지시를 찾을 수 없습니다."),
+    INVALID_SHIPMENT_TRANSITION(HttpStatus.CONFLICT, "H003", "출하지시 상태를 바꿀 수 없습니다."),
+
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "A001", "인증이 필요합니다."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "A002", "권한이 없습니다."),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "A003", "아이디 또는 비밀번호가 올바르지 않습니다.");

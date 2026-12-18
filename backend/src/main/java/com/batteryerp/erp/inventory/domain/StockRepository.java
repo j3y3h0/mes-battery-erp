@@ -30,4 +30,8 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
             order by l.grade
             """)
     List<Object[]> summarizeByGrade();
+
+    @EntityGraph(attributePaths = "storageLocation")
+    @Query("select s from Stock s")
+    List<Stock> findAllWithLocation();
 }
