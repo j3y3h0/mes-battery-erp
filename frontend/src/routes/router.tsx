@@ -10,6 +10,8 @@ import {
   LoginRoute,
   MappingRoute,
   PartnerRoute,
+  StockLedgerRoute,
+  StockRoute,
 } from './lazyPages'
 
 export const router = createBrowserRouter([
@@ -28,6 +30,8 @@ export const router = createBrowserRouter([
       { path: 'location-mappings', element: <MappingRoute /> },
       { path: 'grade-yields', element: <GradeYieldRoute /> },
       { path: 'partners', element: <PartnerRoute /> },
+      { path: 'stocks', element: <StockRoute /> },
+      { path: 'stock-transactions', element: <StockLedgerRoute /> },
       { path: 'audit-logs', element: <AuditLogRoute /> },
     ],
   },

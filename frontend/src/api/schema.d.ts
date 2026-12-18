@@ -22,6 +22,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stock-adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items": {
         parameters: {
             query?: never;
@@ -97,6 +113,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["locations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocks/by-grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["byGrade"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stock-transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["transactions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -205,6 +269,19 @@ export interface components {
             mesManaged?: boolean;
             active?: boolean;
         };
+        StockAdjustmentRequest: {
+            itemCode: string;
+            locationCode: string;
+            quantity: number;
+            reason: string;
+            /** Format: date */
+            bizDate: string;
+        };
+        ApiResponseVoid: {
+            success?: boolean;
+            data?: unknown;
+            error?: components["schemas"]["ErrorBody"];
+        };
         RefreshRequest: {
             refreshToken: string;
         };
@@ -236,6 +313,80 @@ export interface components {
             grade?: string;
             active?: boolean;
         };
+        Pageable: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            sort?: string[];
+        };
+        ApiResponsePageResponseStockBalanceResponse: {
+            success?: boolean;
+            data?: components["schemas"]["PageResponseStockBalanceResponse"];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        PageResponseStockBalanceResponse: {
+            content?: components["schemas"]["StockBalanceResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        StockBalanceResponse: {
+            /** Format: int64 */
+            id?: number;
+            itemCode?: string;
+            itemName?: string;
+            locationCode?: string;
+            locationName?: string;
+            grade?: string;
+            quantity?: number;
+            allocatedQuantity?: number;
+            available?: number;
+        };
+        ApiResponseListGradeStockResponse: {
+            success?: boolean;
+            data?: components["schemas"]["GradeStockResponse"][];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        GradeStockResponse: {
+            grade?: string;
+            quantity?: number;
+            available?: number;
+        };
+        ApiResponsePageResponseStockTransactionResponse: {
+            success?: boolean;
+            data?: components["schemas"]["PageResponseStockTransactionResponse"];
+            error?: components["schemas"]["ErrorBody"];
+        };
+        PageResponseStockTransactionResponse: {
+            content?: components["schemas"]["StockTransactionResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        StockTransactionResponse: {
+            /** Format: int64 */
+            id?: number;
+            itemCode?: string;
+            locationCode?: string;
+            signedQuantity?: number;
+            movementType?: string;
+            sourceType?: string;
+            sourceRef?: string;
+            reason?: string;
+            /** Format: date */
+            bizDate?: string;
+        };
         ApiResponseListPartnerResponse: {
             success?: boolean;
             data?: components["schemas"]["PartnerResponse"][];
@@ -256,13 +407,6 @@ export interface components {
             externalCode?: string;
             erpCode?: string;
             external?: boolean;
-        };
-        Pageable: {
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            sort?: string[];
         };
         ApiResponsePageResponseItemResponse: {
             success?: boolean;
@@ -373,6 +517,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseItemResponse"];
+                };
+            };
+        };
+    };
+    adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
                 };
             };
         };
@@ -510,6 +678,70 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListStorageLocationResponse"];
+                };
+            };
+        };
+    };
+    stocks: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseStockBalanceResponse"];
+                };
+            };
+        };
+    };
+    byGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListGradeStockResponse"];
+                };
+            };
+        };
+    };
+    transactions: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseStockTransactionResponse"];
                 };
             };
         };

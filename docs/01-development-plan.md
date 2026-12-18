@@ -182,8 +182,8 @@ backend/src/main/resources/db
 - `X-Api-Key` (설정으로 on/off), I/F 수신 모니터 화면, local 장애 주입, local MES 스텁
 
 ### 5-5. 재고 ⭐
-- 품목 × 저장위치 현재고, 모든 변동은 `stock_transaction` 원장 (MES 메시지, 수기 조정, 출하)
-- 재고는 **MES 이동으로만** 바뀐다. 예외는 ERP 수기 조정 (사유 필수, 대사 `MISMATCH` 시연용)
+- 품목 × 저장위치 현재고, 모든 변동은 `stock_transaction` 원장 (MES 메시지, 수기 조정, 출하) ✅ 현재고·원장·수기 조정. MES 이동과 출하는 이후 단계
+- 재고는 **MES 이동으로만** 바뀐다. 예외는 ERP 수기 조정 (사유 필수, 대사 `MISMATCH` 시연용) ✅ 수기 조정. MES 이동은 단계 7
 - 동시성: 같은 메시지 동시 수신, 출하지시 릴리스 동시 할당 → 재고/할당 음수 방지
 - 등급별 가용재고 = 재고 − 릴리스된 출하지시 잔량
 
@@ -255,8 +255,8 @@ frontend/src
 | `grade_yield_standard` ✅ | 품목별 예상 등급 비율 (A/B/C/NG, 적용 시작일) |
 | `partner` ✅ | 거래처 (고객 = 모듈 공장) |
 | `storage_location`, `location_mapping` ✅ | ERP 저장위치, MES 위치 코드 매핑 |
-| `stock` | 현재고 (품목 × 저장위치), `version` 컬럼 |
-| `stock_transaction` | 재고 원장 (부호 있는 수량, 출처: MES 메시지 / 수기 조정) |
+| `stock` ✅ | 현재고 (품목 × 저장위치), `version` 컬럼 |
+| `stock_transaction` ✅ | 재고 원장 (부호 있는 수량, 출처: MES 메시지 / 수기 조정) |
 | `sales_order`, `sales_order_line` | 수주 (라인 = 품목 × 등급 × 수량) |
 | `shipment_order`, `shipment_record` | 출하지시 (`change_seq`: IF-05 커서용), Ship 수신 이력 |
 | `sales_invoice` | 매출 전표 (간이) |
@@ -293,7 +293,7 @@ frontend/src
 | 1 | 1 | 개발 규약, 공통 모듈 보강, API 타입 자동 생성 ✅ |
 | 2 | 2 | 인증/권한, 감사 로그, 공통 레이아웃 ✅ |
 | 3 | 3 | 기준정보 (품목 `CELL-P55`, 등급 비율, 저장위치, MES 위치 매핑, 거래처) ✅ |
-| 4 | 4 | 재고 (저장위치 재고, 원장, 수기 조정, 동시성) |
+| 4 | 4 | 재고 (저장위치 재고, 원장, 수기 조정, 동시성) ✅ |
 | 5 | 5 | 영업 (수주 등급별, 출하지시, 등급 가용재고 할당) |
 | 6 | 6 | 생산계획 (등급 수율), 생산오더 (`change_seq`) |
 | 7 | 7 | MES 연동 IF-01~04 (`/erp/v1` 계약), MES 스텁, I/F 모니터 |

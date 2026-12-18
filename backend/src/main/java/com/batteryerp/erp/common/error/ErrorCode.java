@@ -29,6 +29,9 @@ public enum ErrorCode {
     ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "I001", "품목을 찾을 수 없습니다."),
     DUPLICATE_ITEM(HttpStatus.CONFLICT, "I002", "이미 있는 품목 코드입니다."),
 
+    NEGATIVE_STOCK(HttpStatus.UNPROCESSABLE_CONTENT, "S001", "재고가 부족합니다."),
+    LOCATION_NOT_FOUND(HttpStatus.NOT_FOUND, "L001", "저장위치를 찾을 수 없습니다."),
+
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "A001", "인증이 필요합니다."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "A002", "권한이 없습니다."),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "A003", "아이디 또는 비밀번호가 올바르지 않습니다.");

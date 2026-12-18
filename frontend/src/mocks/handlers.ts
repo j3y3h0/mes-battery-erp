@@ -146,6 +146,47 @@ export const handlers = [
     }),
   ),
 
+  http.get('/api/stocks/by-grade', () =>
+    HttpResponse.json({
+      success: true,
+      data: [{ grade: 'A', quantity: 0, available: 0 }],
+      error: null,
+    }),
+  ),
+
+  http.get('/api/stocks', () =>
+    HttpResponse.json({
+      success: true,
+      data: { content: [], page: 0, size: 50, totalElements: 0, totalPages: 0 },
+      error: null,
+    }),
+  ),
+
+  http.get('/api/stock-transactions', () =>
+    HttpResponse.json({
+      success: true,
+      data: { content: [], page: 0, size: 50, totalElements: 0, totalPages: 0 },
+      error: null,
+    }),
+  ),
+
+  http.post('/api/stock-adjustments', async ({ request }) => {
+    const body = (await request.json()) as { reason?: string; quantity?: number }
+    if (!body.reason) {
+      return HttpResponse.json(
+        { success: false, data: null, error: { code: 'C001', message: '입력값이 올바르지 않습니다.' } },
+        { status: 400 },
+      )
+    }
+    if ((body.quantity ?? 0) < 0) {
+      return HttpResponse.json(
+        { success: false, data: null, error: { code: 'S001', message: '재고가 부족합니다.' } },
+        { status: 422 },
+      )
+    }
+    return HttpResponse.json({ success: true, data: null, error: null })
+  }),
+
   http.get('/api/items/:code', ({ params }) => {
     const item = items.find((i) => i.code === params.code)
     if (!item) {

@@ -16,6 +16,10 @@ const GradeYieldPage = lazy(() =>
   import('../features/master/masterPages').then((module) => ({ default: module.GradeYieldPage })),
 )
 const PartnerPage = lazy(() => import('../features/master/masterPages').then((module) => ({ default: module.PartnerPage })))
+const StockPage = lazy(() => import('../features/inventory/StockPage').then((module) => ({ default: module.StockPage })))
+const StockLedgerPage = lazy(() =>
+  import('../features/inventory/StockLedgerPage').then((module) => ({ default: module.StockLedgerPage })),
+)
 
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<p>불러오는 중...</p>}>{children}</Suspense>
@@ -73,6 +77,22 @@ export function PartnerRoute() {
   return (
     <LazyPage>
       <PartnerPage />
+    </LazyPage>
+  )
+}
+
+export function StockRoute() {
+  return (
+    <LazyPage>
+      <StockPage />
+    </LazyPage>
+  )
+}
+
+export function StockLedgerRoute() {
+  return (
+    <LazyPage>
+      <StockLedgerPage />
     </LazyPage>
   )
 }

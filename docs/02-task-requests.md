@@ -114,13 +114,13 @@
 **목표**: 저장위치 재고와 원장, 동시성.
 
 **작업**
-- [ ] `stock`(품목 × 저장위치, `version`), `stock_transaction`(원장, 부호 있는 수량, 출처 유형/참조, `biz_date`)
-- [ ] 재고 변경 서비스 단일 진입점 `StockLedgerService.post(movements)`: 관련 행 (품목, 위치) 순서로 `FOR UPDATE`, 음수 금지
-- [ ] ERP 수기 재고 조정 (사유 필수) — MES 대사 `MISMATCH` 시연용
-- [ ] 등급별 가용재고 = 재고 − 할당 (할당은 단계 5에서 채움)
-- [ ] 동시성 테스트: 재고 100에 동시 차감 200건(각 1) → 성공 100, 최종 0 (Testcontainers). 비관적 락 vs 낙관적 락 비교 → `docs/adr/0001-stock-locking.md`
-- [ ] 조회: 저장위치별 현재고, 원장, 등급별 재고 요약
-- [ ] 프론트: 현재고(등급별), 원장, 수기 조정 화면
+- [x] `stock`(품목 × 저장위치, `version`), `stock_transaction`(원장, 부호 있는 수량, 출처 유형/참조, `biz_date`)
+- [x] 재고 변경 서비스 단일 진입점 `StockLedgerService.post(movements)`: 관련 행 (품목, 위치) 순서로 `FOR UPDATE`, 음수 금지
+- [x] ERP 수기 재고 조정 (사유 필수) — MES 대사 `MISMATCH` 시연용
+- [x] 등급별 가용재고 = 재고 − 할당 (할당은 단계 5에서 채움)
+- [x] 동시성 테스트: 재고 100에 동시 차감 200건(각 1) → 성공 100, 최종 0 (Testcontainers). 비관적 락 vs 낙관적 락 비교 → `docs/adr/0001-stock-locking.md`
+- [x] 조회: 저장위치별 현재고, 원장, 등급별 재고 요약
+- [x] 프론트: 현재고(등급별), 원장, 수기 조정 화면
 
 **완료 기준**
 - 동시성 테스트 통과, ADR 작성

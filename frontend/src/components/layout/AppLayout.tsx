@@ -8,6 +8,8 @@ const menus: { to: string; label: string; roles: AppRole[] }[] = [
   { to: '/location-mappings', label: '위치 매핑', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
   { to: '/grade-yields', label: '등급 비율', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
   { to: '/partners', label: '거래처', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
+  { to: '/stocks', label: '현재고', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
+  { to: '/stock-transactions', label: '재고 원장', roles: ['ADMIN', 'SALES', 'PLANNER', 'WAREHOUSE', 'INTEGRATION'] },
   { to: '/audit-logs', label: '감사 로그', roles: ['ADMIN'] },
 ]
 

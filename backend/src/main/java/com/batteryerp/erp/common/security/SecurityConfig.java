@@ -37,6 +37,8 @@ public class SecurityConfig {
                                 .permitAll();
                     }
                     auth.requestMatchers("/api/audit-logs/**").hasRole(AppRole.ADMIN.name());
+                    auth.requestMatchers(HttpMethod.POST, "/api/stock-adjustments")
+                            .hasAnyRole(AppRole.ADMIN.name(), AppRole.WAREHOUSE.name());
                     auth.requestMatchers(HttpMethod.GET, "/api/**").authenticated();
                     auth.requestMatchers("/api/**").hasRole(AppRole.ADMIN.name());
                     auth.anyRequest().authenticated();

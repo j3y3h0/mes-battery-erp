@@ -41,4 +41,14 @@ public class StorageLocation extends BaseEntity {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    public static StorageLocation create(String code, String name, LocationType locationType, String grade) {
+        StorageLocation location = new StorageLocation();
+        location.code = code;
+        location.name = name;
+        location.locationType = locationType;
+        location.grade = grade;
+        location.active = true;
+        return location;
+    }
 }
