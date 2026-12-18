@@ -62,19 +62,19 @@
 
 ---
 
-## 단계 2. 인증/권한 · 감사 로그 · 공통 UI
+## 단계 2. 인증/권한 · 감사 로그 · 공통 UI ✅ 완료
 
 **목표**: 로그인과 권한에 따른 메뉴/API 접근 제어, 변경 이력 기록, ERP다운 공통 화면 틀.
 
 **작업**
-- [ ] `spring-boot-starter-security` 추가, JWT(Access 30분 / Refresh 7일)
-- [ ] 사용자/역할 테이블: `ADMIN`, `SALES`(수주/출하지시), `PLANNER`(생산계획/생산오더), `WAREHOUSE`(재고 조정), `INTEGRATION`(I/F 모니터)
-- [ ] seed: 역할별 테스트 계정 5개 (README에 계정 안내)
-- [ ] `AuditorAware`를 로그인 사용자로 교체
-- [ ] Hibernate Envers로 주요 엔티티 변경 이력 저장, `GET /api/audit-logs` 조회 API
-- [ ] local 프로파일에서 `/h2-console`, `/swagger-ui` 접근 허용
-- [ ] 프론트: 로그인 화면, 토큰 저장/갱신, 권한별 메뉴 노출, 401 시 로그인 이동
-- [ ] MSW: 로그인/토큰 핸들러
+- [x] `spring-boot-starter-security` 추가, JWT(Access 30분 / Refresh 7일)
+- [x] 사용자/역할 테이블: `ADMIN`, `SALES`(수주/출하지시), `PLANNER`(생산계획/생산오더), `WAREHOUSE`(재고 조정), `INTEGRATION`(I/F 모니터)
+- [x] seed: 역할별 테스트 계정 5개 (README에 계정 안내)
+- [x] `AuditorAware`를 로그인 사용자로 교체
+- [x] Hibernate Envers로 주요 엔티티 변경 이력 저장, `GET /api/audit-logs` 조회 API
+- [x] local 프로파일에서 `/h2-console`, `/swagger-ui` 접근 허용
+- [x] 프론트: 로그인 화면, 토큰 저장/갱신, 권한별 메뉴 노출, 401 시 로그인 이동
+- [x] MSW: 로그인/토큰 핸들러
 
 **완료 기준**
 - 권한 없는 API 호출 시 403, 테스트로 검증

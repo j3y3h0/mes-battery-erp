@@ -2,17 +2,23 @@ package com.batteryerp.erp.common.jpa;
 
 import java.util.Optional;
 import org.springframework.data.domain.AuditorAware;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
-/**
- * 로그인 사용자가 생기기 전까지 감사 컬럼을 {@code system}으로 채운다.
- * 단계 2에서 인증 사용자로 교체한다.
- */
+/** 로그인 사용자 이름. 인증이 없으면 {@code system}. */
 public class SystemAuditorAware implements AuditorAware<String> {
 
     public static final String SYSTEM = "system";
 
     @Override
     public Optional<String> getCurrentAuditor() {
-        return Optional.of(SYSTEM);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            return Optional.of(SYSTEM);
+        }
+        return Optional.of(authentication.getName());
     }
 }

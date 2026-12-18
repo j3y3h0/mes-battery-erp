@@ -1,7 +1,59 @@
 import { http, HttpResponse } from 'msw'
+import type { AppRole } from '../api/session'
 import { items } from './data/items'
 
+const accounts: Record<string, { password: string; role: AppRole }> = {
+  admin: { password: 'admin123', role: 'ADMIN' },
+  sales: { password: 'sales123', role: 'SALES' },
+  planner: { password: 'planner123', role: 'PLANNER' },
+  warehouse: { password: 'warehouse123', role: 'WAREHOUSE' },
+  integration: { password: 'integration123', role: 'INTEGRATION' },
+}
+
+function tokens(username: string, role: AppRole) {
+  return {
+    accessToken: `mock.${role}.access.${username}`,
+    refreshToken: `mock.${role}.refresh.${username}`,
+    username,
+    role,
+  }
+}
+
 export const handlers = [
+  http.post('/api/auth/login', async ({ request }) => {
+    const body = (await request.json()) as { username?: string; password?: string }
+    const account = body.username ? accounts[body.username] : undefined
+    if (!account || account.password !== body.password) {
+      return HttpResponse.json(
+        { success: false, data: null, error: { code: 'A003', message: '아이디 또는 비밀번호가 올바르지 않습니다.' } },
+        { status: 401 },
+      )
+    }
+    return HttpResponse.json({ success: true, data: tokens(body.username ?? '', account.role), error: null })
+  }),
+
+  http.post('/api/auth/refresh', async ({ request }) => {
+    const body = (await request.json()) as { refreshToken?: string }
+    const parts = body.refreshToken?.split('.') ?? []
+    const role = parts[1] as AppRole | undefined
+    const username = parts[3]
+    if (!role || !username || !accounts[username]) {
+      return HttpResponse.json(
+        { success: false, data: null, error: { code: 'A001', message: '인증이 필요합니다.' } },
+        { status: 401 },
+      )
+    }
+    return HttpResponse.json({ success: true, data: tokens(username, role), error: null })
+  }),
+
+  http.get('/api/audit-logs', () => {
+    return HttpResponse.json({
+      success: true,
+      data: { content: [], page: 0, size: 50, totalElements: 0, totalPages: 0 },
+      error: null,
+    })
+  }),
+
   http.get('/api/items', ({ request }) => {
     const url = new URL(request.url)
     const itemType = url.searchParams.get('itemType')

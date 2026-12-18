@@ -59,6 +59,18 @@ npm run gen:api    # 백엔드가 떠 있을 때 OpenAPI로 src/api/schema.d.ts 
 
 http://localhost:5173
 
+### 테스트 계정
+
+`local` / `dev` 시드에 들어 있다.
+
+| 아이디 | 비밀번호 | 역할 |
+|---|---|---|
+| admin | admin123 | ADMIN |
+| sales | sales123 | SALES |
+| planner | planner123 | PLANNER |
+| warehouse | warehouse123 | WAREHOUSE |
+| integration | integration123 | INTEGRATION |
+
 ## 테스트
 
 ```bash

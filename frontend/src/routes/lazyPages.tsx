@@ -6,6 +6,10 @@ const DashboardPage = lazy(() =>
 const ItemListPage = lazy(() =>
   import('../features/items/ItemListPage').then((module) => ({ default: module.ItemListPage })),
 )
+const AuditLogPage = lazy(() =>
+  import('../features/audit/AuditLogPage').then((module) => ({ default: module.AuditLogPage })),
+)
+const LoginPage = lazy(() => import('../features/auth/LoginPage').then((module) => ({ default: module.LoginPage })))
 
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<p>불러오는 중...</p>}>{children}</Suspense>
@@ -23,6 +27,22 @@ export function ItemListRoute() {
   return (
     <LazyPage>
       <ItemListPage />
+    </LazyPage>
+  )
+}
+
+export function AuditLogRoute() {
+  return (
+    <LazyPage>
+      <AuditLogPage />
+    </LazyPage>
+  )
+}
+
+export function LoginRoute() {
+  return (
+    <LazyPage>
+      <LoginPage />
     </LazyPage>
   )
 }

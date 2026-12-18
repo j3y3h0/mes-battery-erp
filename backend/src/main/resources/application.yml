@@ -41,3 +41,8 @@ logging:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+erp:
+  security:
+    # HS256. 32바이트 이상. 배포는 JWT_SECRET 환경변수로 덮어쓴다.
+    jwt-secret: ${JWT_SECRET:local-dev-only-secret-key-32bytes!!}

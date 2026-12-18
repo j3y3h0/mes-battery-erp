@@ -51,6 +51,8 @@ com.batteryerp.erp.{모듈}
 
 모든 응답에 `X-Request-Id`를 넣는다. 요청에 있으면 그대로 쓰고, 없으면 UUID를 만든다. 로그 MDC 키는 `requestId`다.
 
+화면 API는 JWT다. Access 30분, Refresh 7일. `Authorization: Bearer` 가 없으면 `401` / `A001`, 역할이 부족하면 `403` / `A002`, 로그인 실패는 `401` / `A003`. 감사 로그는 `ADMIN`만 조회한다. `local` 프로파일에서만 `/h2-console`, `/swagger-ui`, `/v3/api-docs`를 인증 없이 연다.
+
 ## 프론트
 
 - 목록 화면은 `components/grid/DataGrid`만 쓴다. `AgGridReact`는 그리드 컴포넌트 안에서만 쓴다

@@ -14,10 +14,14 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.envers.AuditTable;
+import org.hibernate.envers.Audited;
 import org.hibernate.type.SqlTypes;
 
 @Getter
 @Entity
+@Audited
+@AuditTable("item_aud")
 @Table(name = "item")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Item extends BaseEntity {
@@ -48,4 +52,8 @@ public class Item extends BaseEntity {
 
     @Column(nullable = false)
     private boolean active;
+
+    public void changeName(String name) {
+        this.name = name;
+    }
 }

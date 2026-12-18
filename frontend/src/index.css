@@ -49,8 +49,57 @@ body {
   color: #fff;
 }
 
-.badge {
+.sidebar-foot {
   margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+
+.who {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.linkish {
+  background: transparent;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+.login-card {
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.login-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.login-card input,
+.login-card button {
+  padding: 8px 10px;
+}
+
+.badge {
   align-self: flex-start;
   padding: 4px 8px;
   border-radius: 4px;
