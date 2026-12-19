@@ -104,6 +104,16 @@ public class StockLedgerService {
         }
     }
 
+    /** 멱등 키와 재고 원장을 동일 트랜잭션으로 커밋한다. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void postInTransaction(List<StockMovement> movements) {
+        var sorted = movements.stream()
+                .sorted(Comparator.comparingLong(StockMovement::itemId).thenComparingLong(StockMovement::locationId))
+                .toList();
+        sorted.forEach(m -> ensureRow(m.itemId(), m.locationId()));
+        apply(sorted);
+    }
+
     private void apply(List<StockMovement> movements) {
         for (StockMovement movement : movements) {
             Stock stock = stockRepository

@@ -1,5 +1,6 @@
 package com.batteryerp.erp.integration.mes;
 
+import com.batteryerp.erp.inventory.domain.StockMovement;
 import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -118,5 +119,84 @@ public class Inbox {
                 .stream()
                 .findFirst()
                 .map(s -> json.readValue(s, Report.class)));
+    }
+
+    private final com.batteryerp.erp.inventory.application.StockLedgerService ledger;
+
+    record Movement(
+            String messageId,
+            String movementType,
+            String itemCode,
+            int quantity,
+            String fromLocation,
+            String toLocation,
+            OffsetDateTime at,
+            String erpOrderNo) {}
+
+    record Balance(String itemCode, String location, int quantity) {}
+
+    record Location(long id, boolean outside) {}
+
+    Location location(String code) {
+        return db.query("""
+          select s.id,m.is_external from storage_location s join location_mapping m on m.storage_location_id=s.id
+          where m.system_code='MES' and m.external_code=? and s.active
+          """, (rs, n) -> new Location(rs.getLong(1), rs.getBoolean(2)), code).stream()
+                .findFirst()
+                .orElseThrow(() -> new Rejection("UNKNOWN_LOCATION"));
+    }
+
+    @GetMapping("/stock")
+    java.util.List<Balance> stock(@RequestParam(required = false) String item) {
+        return db.query(
+                """
+          select i.code,m.external_code,s.quantity from stock s join item i on s.item_id=i.id
+          join location_mapping m on m.storage_location_id=s.storage_location_id
+          where m.system_code='MES' and not m.is_external and s.quantity<>0 and i.mes_managed
+          and i.code=coalesce(?,i.code) order by i.code,m.external_code
+          """,
+                (rs, n) -> new Balance(
+                        rs.getString(1), rs.getString(2), rs.getBigDecimal(3).intValueExact()),
+                item);
+    }
+
+    @PostMapping("/inventory-movements")
+    ResponseEntity<Ack> move(@RequestBody Movement m) {
+        return receive(m.messageId, "INV", m, () -> {
+            require(m.quantity > 0, "INVALID_QTY");
+            require(m.at != null && m.movementType != null, "INVALID_MOVEMENT");
+            long item = db
+                    .queryForList("select id from item where code=? and active and mes_managed", Long.class, m.itemCode)
+                    .stream()
+                    .findFirst()
+                    .orElseThrow(() -> new Rejection("UNKNOWN_ITEM"));
+            Location from = location(m.fromLocation), to = location(m.toLocation);
+            String a = m.fromLocation, b = m.toLocation;
+            boolean valid =
+                    switch (m.movementType) {
+                        case "Receive" -> from.outside && b.equals("F1-IN");
+                        case "Issue" -> a.equals("F1-IN") && b.equals("F1-WIP");
+                        case "ProductionReceipt" -> a.equals("F1-WIP") && b.startsWith("FG-");
+                        case "Scrap" -> a.equals("F1-WIP") && b.equals("SCRAP");
+                        case "Adjust" -> from.id != to.id;
+                        default -> false;
+                    };
+            require(valid, "INVALID_MOVEMENT");
+            var entries = new java.util.ArrayList<StockMovement>();
+            var date = m.at.atZoneSameInstant(java.time.ZoneId.of("Asia/Seoul")).toLocalDate();
+            var qty = java.math.BigDecimal.valueOf(m.quantity);
+            if (!from.outside)
+                entries.add(new StockMovement(
+                        item, from.id, qty.negate(), m.movementType, "MES", m.messageId, m.erpOrderNo, date));
+            if (!to.outside)
+                entries.add(
+                        new StockMovement(item, to.id, qty, m.movementType, "MES", m.messageId, m.erpOrderNo, date));
+            try {
+                ledger.postInTransaction(entries);
+            } catch (com.batteryerp.erp.common.error.BusinessException ex) {
+                throw new Rejection(ex.errorCode().name());
+            }
+            return "ACCEPTED";
+        });
     }
 }

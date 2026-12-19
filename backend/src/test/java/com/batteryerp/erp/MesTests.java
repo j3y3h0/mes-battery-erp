@@ -89,4 +89,22 @@ class MesTests {
         mockMvc.perform(post("/api/production-orders/O2/cancel").header("Authorization", auth()))
                 .andExpect(status().isConflict());
     }
+
+    private void movement(String id, String type, int qty, String from, String to, String order, String expected)
+            throws Exception {
+        send("inventory-movements", """
+{"messageId":"%s","movementType":"%s","itemCode":"CELL-P55","quantity":%d,"fromLocation":"%s","toLocation":"%s","at":"2027-10-12T10:00:00Z","erpOrderNo":"%s"}
+""".formatted(id, type, qty, from, to, order), expected);
+    }
+
+    @Test
+    void retryMovement() throws Exception {
+        movement("I", "Issue", 4, "F1-IN", "F1-WIP", "O1", "REJECTED");
+        movement("R", "Receive", 4, "OUTSIDE", "F1-IN", "O1", "ACCEPTED");
+        movement("I", "Issue", 4, "F1-IN", "F1-WIP", "O1", "ACCEPTED");
+        movement("I", "Issue", 4, "F1-IN", "F1-WIP", "O1", "DUPLICATE");
+        movement("I", "Issue", 3, "F1-IN", "F1-WIP", "O1", "REJECTED");
+        mockMvc.perform(get("/erp/v1/stock?item=CELL-P55"))
+                .andExpect(jsonPath("$[?(@.location=='F1-WIP')].quantity").value(org.hamcrest.Matchers.hasItem(4)));
+    }
 }
