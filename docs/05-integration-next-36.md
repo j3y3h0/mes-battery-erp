@@ -366,4 +366,5 @@ DB 통합 검증은 격리된 PostgreSQL·pgvector의 `COPILOT_TEST_DATABASE_URL
 
 | 단계 | 상태 | 변경 저장소·SHA | 실행 명령과 통과·실패·건너뜀 수 | 증적·잔여 위험 |
 |---|---|---|---|---|
+| 01 | 완료 | ERP · MES · AI 기준 SHA는 [측정 기록](order-demo-baseline.md) 참조 | `python3 scripts/check-order-baseline.py` 통과 4 · 실패 0 · 건너뜀 0 | 실제 워커·운영 DB·외부 모델 제외 |
 | NN | 대기 | — | — | — |
