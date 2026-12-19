@@ -89,4 +89,13 @@ public class Orders {
                 no);
         return count == 0 ? ResponseEntity.status(409).build() : one(no);
     }
+
+    /** MES 마스터 오류 해결 후 최초 발행 내용을 새 커서로 다시 노출한다. */
+    @Transactional
+    @PostMapping("/api/production-orders/{no}/republish")
+    ResponseEntity<Order> republish(@PathVariable String no) {
+        long seq = advance();
+        int count = db.update("update mes_order set change_seq=? where order_no=? and status='RELEASED'", seq, no);
+        return count == 0 ? ResponseEntity.status(409).build() : one(no);
+    }
 }

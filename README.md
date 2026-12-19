@@ -2,8 +2,10 @@
 
 MES와 연동되는 이차전지 제조용 ERP
 
+[세 프로젝트 연동 데모와 검증 방법](docs/e2e-with-mes.md) · DB 없이 `bash scripts/order-demo.sh`
+
 이차전지 셀 **화성 공장** 기준으로 수주(등급별) → 생산계획(등급 수율) → MES 연동 → 등급별 재고 → 출하지시(IF-05) 흐름을 하나로 연결한다.
-[Formation MES](https://github.com/j3y3h0/mes-battery-formation)의 가상 ERP(`Mes.Erp.Mock`)를 대체하는 실제 ERP로, MES의 `/erp/v1` 계약(생산오더·실적·재고 이동·재고 조회)을 그대로 구현하고 출하지시를 추가하는 것을 목표로 한다.
+[Formation MES](https://github.com/j3y3h0/mes-battery-formation)의 가상 ERP(`Mes.Erp.Mock`)를 대체하는 실제 ERP로, MES의 `/erp/v1` 계약(생산오더·실적·재고 이동·재고 조회)을 구현하고 출하지시와 셀별 출하 확인을 지원한다.
 
 | 구분 | 스택 |
 |---|---|

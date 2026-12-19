@@ -1,5 +1,7 @@
 # MES 연동 설계 (Formation MES ↔ ERP)
 
+> 구현 현황은 [연동 실행 안내](e2e-with-mes.md)를 참고한다. 아래는 초기 설계다. 실제 IF-05에는 shippedQuantity와 SHIPPED가 추가되었고 MES는 출하 시점에 지시를 재조회한다.
+
 > 대상 MES: [`j3y3h0/mes-battery-formation`](https://github.com/j3y3h0/mes-battery-formation) (develop, 2c24111 기준 분석)
 > MES 쪽 명세: `docs/ERP_INTERFACE.md`, 계약: `src/backend/Mes.Contracts/ErpContracts.cs`, 가상 ERP: `src/backend/Mes.Erp.Mock`
 

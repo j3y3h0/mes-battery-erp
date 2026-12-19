@@ -107,4 +107,22 @@ class MesTests {
         mockMvc.perform(get("/erp/v1/stock?item=CELL-P55"))
                 .andExpect(jsonPath("$[?(@.location=='F1-WIP')].quantity").value(org.hamcrest.Matchers.hasItem(4)));
     }
+
+    @Test
+    void republishForMissingMaster() throws Exception {
+        release("O3");
+        String path = "/api/production-orders/O3";
+        long cursor = jdbc.queryForObject("select change_seq from mes_order where order_no='O3'", Long.class);
+        mockMvc.perform(post(path + "/republish").header("Authorization", auth()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/erp/v1/work-orders").param("cursor", Long.toString(cursor)))
+                .andExpect(jsonPath("$.orders[0].erpOrderNo").value("O3"))
+                .andExpect(jsonPath("$.orders[0].status").value("RELEASED"));
+        mockMvc.perform(post(path + "/cancel").header("Authorization", auth())).andExpect(status().isOk());
+        mockMvc.perform(post(path + "/republish").header("Authorization", auth()))
+                .andExpect(status().isConflict());
+    }
+
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
 }
