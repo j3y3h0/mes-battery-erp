@@ -1,5 +1,7 @@
 # ERP · Formation MES · Copilot 연동 실행
 
+두 모드를 각각 두 번 실행하려면 ERP 루트에서 `python3 scripts/check-order-baseline.py`를 사용한다. [01단계 측정 환경과 실행 결과](order-demo-baseline.md)에 버전과 검증 범위를 기록했다.
+
 세 저장소의 develop을 같은 디렉터리 아래에 저장소 이름 그대로 둔다.
 ERP 루트에서 Bash, curl 7.82 이상, Python 3, uv, .NET 8 SDK를 사용한다.
 최초 빌드에는 패키지 다운로드가 필요하다.
