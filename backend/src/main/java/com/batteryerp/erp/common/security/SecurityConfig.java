@@ -39,6 +39,14 @@ public class SecurityConfig {
                     auth.requestMatchers("/erp/v1/**").access((authentication, context) -> {
                         String key = environment.getProperty("mes.api-key", "");
                         String supplied = context.getRequest().getHeader("X-Api-Key");
+                        String readKey = environment.getProperty("mes.read-key", "");
+                        if ("GET".equals(context.getRequest().getMethod())
+                                && !readKey.isBlank()
+                                && supplied != null
+                                && java.security.MessageDigest.isEqual(
+                                        readKey.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                                        supplied.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                            return new org.springframework.security.authorization.AuthorizationDecision(true);
                         boolean allowed = key.isBlank()
                                 ? local
                                 : supplied != null

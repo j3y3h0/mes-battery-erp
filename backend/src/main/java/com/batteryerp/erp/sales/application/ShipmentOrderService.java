@@ -62,6 +62,10 @@ public class ShipmentOrderService {
         if (line.getSalesOrder().getStatus() != SalesOrderStatus.CONFIRMED) {
             throw new BusinessException(ErrorCode.INVALID_SALES_TRANSITION, "확정된 수주만 출하지시를 만들 수 있습니다.");
         }
+        if (line.getItem().isMesManaged()
+                && (request.quantity().stripTrailingZeros().scale() > 0
+                        || request.quantity().compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) > 0))
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
         BigDecimal open = shipmentOrderRepository.sumOpenQuantity(line.getId());
         if (open.add(request.quantity()).compareTo(line.getQuantity()) > 0) {
             throw new BusinessException(ErrorCode.SALES_QUANTITY_EXCEEDED);

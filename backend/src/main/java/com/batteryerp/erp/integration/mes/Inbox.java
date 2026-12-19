@@ -16,6 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 public class Inbox {
     private final JdbcTemplate db;
+    private final Shipments shipments;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
 
@@ -178,10 +179,12 @@ public class Inbox {
                         case "Issue" -> a.equals("F1-IN") && b.equals("F1-WIP");
                         case "ProductionReceipt" -> a.equals("F1-WIP") && b.startsWith("FG-");
                         case "Scrap" -> a.equals("F1-WIP") && b.equals("SCRAP");
+                        case "Ship" -> a.startsWith("FG-") && to.outside;
                         case "Adjust" -> from.id != to.id;
                         default -> false;
                     };
             require(valid, "INVALID_MOVEMENT");
+            if ("Ship".equals(m.movementType)) shipments.ship(m, item, from.id);
             var entries = new java.util.ArrayList<StockMovement>();
             var date = m.at.atZoneSameInstant(java.time.ZoneId.of("Asia/Seoul")).toLocalDate();
             var qty = java.math.BigDecimal.valueOf(m.quantity);

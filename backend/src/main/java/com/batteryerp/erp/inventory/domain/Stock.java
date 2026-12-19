@@ -62,6 +62,7 @@ public class Stock extends BaseEntity {
         if (next.signum() < 0) {
             throw new BusinessException(ErrorCode.NEGATIVE_STOCK);
         }
+        if (next.compareTo(allocatedQuantity) < 0) throw new BusinessException(ErrorCode.INSUFFICIENT_AVAILABLE);
         quantity = next;
     }
 
@@ -77,6 +78,8 @@ public class Stock extends BaseEntity {
     }
 
     public void releaseAllocation(BigDecimal amount) {
+        if (amount.signum() <= 0 || amount.compareTo(allocatedQuantity) > 0)
+            throw new BusinessException(ErrorCode.INSUFFICIENT_AVAILABLE);
         allocatedQuantity = allocatedQuantity.subtract(amount);
     }
 }

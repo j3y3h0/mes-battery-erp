@@ -53,6 +53,74 @@ class SalesTests {
     StockRepository stockRepository;
 
     @Test
+    @DisplayName("출하 멱등성, 등급과 잔량 검증")
+    void shipByGrade() throws Exception {
+        adjust("3100", "5");
+        String orderNo = createOrder("A", "3");
+        mockMvc.perform(post("/api/sales-orders/" + orderNo + "/confirm")
+                        .header("Authorization", "Bearer " + token("sales", "sales123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("CONFIRMED"));
+        long lineId = lineId(orderNo);
+        String body = mockMvc.perform(post("/api/shipment-orders")
+                        .header("Authorization", "Bearer " + token("sales", "sales123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"salesOrderLineId\":" + lineId + ",\"quantity\":3,\"shipDate\":\"2026-12-18\"}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String shipmentNo = text(body, "shipmentNo");
+        mockMvc.perform(post("/api/shipment-orders/" + shipmentNo + "/release")
+                        .header("Authorization", "Bearer " + token("sales", "sales123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("RELEASED"))
+                .andExpect(jsonPath("$.data.changeSeq").isNumber());
+
+        String path = "/erp/v1/shipment-orders/" + shipmentNo;
+        mockMvc.perform(get(path)).andExpect(jsonPath("$.grade").value("A"));
+        mockMvc.perform(get("/erp/v1/shipment-orders"))
+                .andExpect(jsonPath("$.nextCursor").isNumber());
+        ship(shipmentNo, "S0", "B", 1, "REJECTED");
+        ship(shipmentNo, "S1", "A", 1, "ACCEPTED");
+        ship(shipmentNo, "S1", "A", 1, "DUPLICATE");
+        ship(shipmentNo, "S2", "A", 3, "REJECTED");
+        mockMvc.perform(get(path)).andExpect(jsonPath("$.shippedQuantity").value(1));
+        ship(shipmentNo, "S3", "A", 2, "ACCEPTED");
+        mockMvc.perform(get(path)).andExpect(jsonPath("$.status").value("SHIPPED"));
+        mockMvc.perform(get(path)).andExpect(jsonPath("$.shippedQuantity").value(3));
+        mockMvc.perform(get("/api/stocks/by-grade").header("Authorization", "Bearer " + token("sales", "sales123")))
+                .andExpect(jsonPath("$.data[?(@.grade == 'A')].available").value(2.0))
+                .andExpect(jsonPath("$.data[?(@.grade == 'A')].quantity").value(2.0));
+    }
+
+    @Test
+    void closedRemainderDoesNotFreeShippedUnits() throws Exception {
+        adjust("3100", "3");
+        String no = createOrder("A", "3");
+        salesOrderService.confirm(no);
+        long id = lineId(no);
+        var request = new ShipmentOrderRequest(id, BigDecimal.valueOf(3), LocalDate.of(2027, 1, 2));
+        var shipment = shipmentOrderService.create(request).shipmentNo();
+        shipmentOrderService.release(shipment);
+        ship(shipment, "C1", "A", 1, "ACCEPTED");
+        shipmentOrderService.closeRemainder(shipment);
+        ship(shipment, "C2", "A", 1, "REJECTED");
+        org.junit.jupiter.api.Assertions.assertThrows(
+                BusinessException.class, () -> shipmentOrderService.create(request));
+        adjust("3100", "-2");
+    }
+
+    private void ship(String no, String id, String grade, int qty, String result) throws Exception {
+        mockMvc.perform(post("/erp/v1/inventory-movements")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+        {"messageId":"%s","movementType":"Ship","itemCode":"CELL-P55","quantity":%d,"fromLocation":"FG-%s","toLocation":"OUTSIDE","at":"2027-01-01T10:00:00Z","erpOrderNo":"%s"}
+        """.formatted(id, qty, grade, no)))
+                .andExpect(jsonPath("$.status").value(result));
+    }
+
+    @Test
     @DisplayName("출하지시를 릴리스하면 가용재고가 줄고 잔량 마감하면 돌아온다")
     void releaseThenCloseRestoresAvailable() throws Exception {
         adjust("3300", "5");

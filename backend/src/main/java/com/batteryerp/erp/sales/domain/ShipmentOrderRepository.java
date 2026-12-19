@@ -14,8 +14,8 @@ public interface ShipmentOrderRepository extends JpaRepository<ShipmentOrder, Lo
     Optional<ShipmentOrder> findForUpdate(String shipmentNo);
 
     @Query("""
-            select coalesce(sum(s.quantity), 0) from ShipmentOrder s
-            where s.salesOrderLine.id = :lineId and s.status <> com.batteryerp.erp.sales.domain.ShipmentStatus.CLOSED
+            select coalesce(sum(case when s.status = com.batteryerp.erp.sales.domain.ShipmentStatus.CLOSED then s.shippedQuantity else s.quantity end), 0) from ShipmentOrder s
+            where s.salesOrderLine.id = :lineId
             """)
     BigDecimal sumOpenQuantity(long lineId);
 }

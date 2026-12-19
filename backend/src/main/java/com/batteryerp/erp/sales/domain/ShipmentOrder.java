@@ -101,6 +101,16 @@ public class ShipmentOrder extends BaseEntity {
         return quantity.subtract(shippedQuantity);
     }
 
+    public void ship(BigDecimal amount, long seq) {
+        if ((status != ShipmentStatus.RELEASED && status != ShipmentStatus.PARTIALLY_SHIPPED)
+                || amount.signum() <= 0
+                || amount.compareTo(openQuantity()) > 0)
+            throw new BusinessException(ErrorCode.INVALID_SHIPMENT_TRANSITION);
+        shippedQuantity = shippedQuantity.add(amount);
+        status = openQuantity().signum() == 0 ? ShipmentStatus.SHIPPED : ShipmentStatus.PARTIALLY_SHIPPED;
+        changeSeq = seq;
+    }
+
     public void closeRemainder(long changeSeq) {
         if (status != ShipmentStatus.RELEASED && status != ShipmentStatus.PARTIALLY_SHIPPED) {
             throw new BusinessException(ErrorCode.INVALID_SHIPMENT_TRANSITION);
