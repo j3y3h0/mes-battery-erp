@@ -83,7 +83,10 @@ public class Orders {
     ResponseEntity<Order> cancel(@PathVariable String no) {
         long seq = advance();
         int count = db.update(
-                "update mes_order set status='CANCELLED',change_seq=? where order_no=? and status='RELEASED'", seq, no);
+                "update mes_order set status='CANCELLED',change_seq=? where order_no=? and status='RELEASED' and not exists(select 1 from mes_report where order_no=?)",
+                seq,
+                no,
+                no);
         return count == 0 ? ResponseEntity.status(409).build() : one(no);
     }
 }

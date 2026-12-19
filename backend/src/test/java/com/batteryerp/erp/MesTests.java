@@ -66,4 +66,27 @@ class MesTests {
         int start = body.indexOf(marker) + marker.length();
         return body.substring(start, body.indexOf('"', start));
     }
+
+    private void send(String path, String body, String expected) throws Exception {
+        mockMvc.perform(post("/erp/v1/" + path)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().is(expected.equals("REJECTED") ? 422 : 200))
+                .andExpect(jsonPath("$.status").value(expected));
+    }
+
+    @Test
+    void reports() throws Exception {
+        release("O2");
+        String body = """
+ {"messageId":"P1","workOrderNo":"WO-O2","erpOrderNo":"O2","itemCode":"CELL-P55","goodQty":8,"defectQty":2,"goodByGrade":{},"reportedAt":"2027-10-12T10:00:00Z"}
+ """;
+        send("production-reports", body, "ACCEPTED");
+        send("production-reports", body, "DUPLICATE");
+        send("production-reports", body.replace("P1", "P2").replace("T10", "T09"), "STALE");
+        mockMvc.perform(get("/erp/v1/production-reports/O2"))
+                .andExpect(jsonPath("$.messageId").value("P1"));
+        mockMvc.perform(post("/api/production-orders/O2/cancel").header("Authorization", auth()))
+                .andExpect(status().isConflict());
+    }
 }
