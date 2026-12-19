@@ -1,0 +1,10 @@
+CREATE TABLE mes_counter (id INTEGER PRIMARY KEY, seq BIGINT NOT NULL);
+INSERT INTO mes_counter VALUES (1,0);
+CREATE TABLE mes_order (
+ order_no VARCHAR(32) PRIMARY KEY,
+ item_id BIGINT NOT NULL REFERENCES item(id),
+ quantity INTEGER NOT NULL CHECK(quantity>0),
+ due_date DATE NOT NULL,
+ status VARCHAR(12) NOT NULL,
+ change_seq BIGINT NOT NULL UNIQUE
+);

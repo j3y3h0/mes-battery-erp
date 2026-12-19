@@ -36,6 +36,18 @@ public class SecurityConfig {
                         auth.requestMatchers("/h2-console/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                                 .permitAll();
                     }
+                    auth.requestMatchers("/erp/v1/**").access((authentication, context) -> {
+                        String key = environment.getProperty("mes.api-key", "");
+                        String supplied = context.getRequest().getHeader("X-Api-Key");
+                        boolean allowed = key.isBlank()
+                                ? local
+                                : supplied != null
+                                        && java.security.MessageDigest.isEqual(
+                                                key.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                                                supplied.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        return new org.springframework.security.authorization.AuthorizationDecision(allowed);
+                    });
+                    auth.requestMatchers("/api/production-orders/**").hasAnyRole("ADMIN", "PLANNER");
                     auth.requestMatchers("/api/audit-logs/**").hasRole(AppRole.ADMIN.name());
                     auth.requestMatchers(HttpMethod.POST, "/api/stock-adjustments")
                             .hasAnyRole(AppRole.ADMIN.name(), AppRole.WAREHOUSE.name());
